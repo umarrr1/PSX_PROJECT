@@ -1,0 +1,6 @@
+"data/*.csv" 
+"data/*.npy" 
+"data/*.pkl" 
+"models/*.keras" 
+"__pycache__/" 
+".ipynb_checkpoints/" 
