@@ -1,0 +1,195 @@
+{
+  "Energy": {
+    "stocks": [
+      "OGDC.KA",
+      "PSO.KA",
+      "MARI.KA",
+      "HUBC.KA"
+    ],
+    "best_model": "Gradient Boosting",
+    "best_accuracy": 0.5441767068273092,
+    "baseline": 58.835341365461844,
+    "improvement": -4.417670682730922,
+    "threshold": 0.5499999999999999,
+    "features": [
+      "Close",
+      "Volume",
+      "RSI_14",
+      "MACD",
+      "MACD_Hist",
+      "MACD_Signal",
+      "BB_Position",
+      "BB_Width",
+      "Stoch_K",
+      "Stoch_D",
+      "ATR_14",
+      "Volume_Ratio",
+      "SMA_Cross",
+      "Price_vs_SMA20",
+      "Daily_Return",
+      "EMA_12",
+      "EMA_26"
+    ],
+    "train_size": 4645,
+    "model_files": {
+      "rf": "models/sectors/energy_rf.pkl",
+      "gb": "models/sectors/energy_gb.pkl",
+      "lr": "models/sectors/energy_lr.pkl",
+      "scaler": "models/sectors/energy_scaler.pkl"
+    }
+  },
+  "Banking": {
+    "stocks": [
+      "HBL.KA",
+      "UBL.KA",
+      "MCB.KA",
+      "ABL.KA"
+    ],
+    "best_model": "Random Forest",
+    "best_accuracy": 0.5592369477911646,
+    "baseline": 60.54216867469879,
+    "improvement": -4.6184738955823335,
+    "threshold": 0.49999999999999994,
+    "features": [
+      "Close",
+      "Volume",
+      "RSI_14",
+      "MACD",
+      "MACD_Hist",
+      "MACD_Signal",
+      "BB_Position",
+      "BB_Width",
+      "Stoch_K",
+      "Stoch_D",
+      "ATR_14",
+      "Volume_Ratio",
+      "SMA_Cross",
+      "Price_vs_SMA20",
+      "Daily_Return",
+      "EMA_12",
+      "EMA_26"
+    ],
+    "train_size": 4645,
+    "model_files": {
+      "rf": "models/sectors/banking_rf.pkl",
+      "gb": "models/sectors/banking_gb.pkl",
+      "lr": "models/sectors/banking_lr.pkl",
+      "scaler": "models/sectors/banking_scaler.pkl"
+    }
+  },
+  "Cement": {
+    "stocks": [
+      "LUCK.KA",
+      "DGKC.KA",
+      "MLCF.KA",
+      "FCCL.KA"
+    ],
+    "best_model": "Logistic Reg",
+    "best_accuracy": 0.5381526104417671,
+    "baseline": 54.91967871485943,
+    "improvement": -1.1044176706827216,
+    "threshold": 0.49999999999999994,
+    "features": [
+      "Close",
+      "Volume",
+      "RSI_14",
+      "MACD",
+      "MACD_Hist",
+      "MACD_Signal",
+      "BB_Position",
+      "BB_Width",
+      "Stoch_K",
+      "Stoch_D",
+      "ATR_14",
+      "Volume_Ratio",
+      "SMA_Cross",
+      "Price_vs_SMA20",
+      "Daily_Return",
+      "EMA_12",
+      "EMA_26"
+    ],
+    "train_size": 4645,
+    "model_files": {
+      "rf": "models/sectors/cement_rf.pkl",
+      "gb": "models/sectors/cement_gb.pkl",
+      "lr": "models/sectors/cement_lr.pkl",
+      "scaler": "models/sectors/cement_scaler.pkl"
+    }
+  },
+  "Technology": {
+    "stocks": [
+      "SYS.KA",
+      "TRG.KA",
+      "NETSOL.KA"
+    ],
+    "best_model": "Gradient Boosting",
+    "best_accuracy": 0.5435073627844712,
+    "baseline": 52.74431057563588,
+    "improvement": 1.6064257028112436,
+    "threshold": 0.49999999999999994,
+    "features": [
+      "Close",
+      "Volume",
+      "RSI_14",
+      "MACD",
+      "MACD_Hist",
+      "MACD_Signal",
+      "BB_Position",
+      "BB_Width",
+      "Stoch_K",
+      "Stoch_D",
+      "ATR_14",
+      "Volume_Ratio",
+      "SMA_Cross",
+      "Price_vs_SMA20",
+      "Daily_Return",
+      "EMA_12",
+      "EMA_26"
+    ],
+    "train_size": 3483,
+    "model_files": {
+      "rf": "models/sectors/technology_rf.pkl",
+      "gb": "models/sectors/technology_gb.pkl",
+      "lr": "models/sectors/technology_lr.pkl",
+      "scaler": "models/sectors/technology_scaler.pkl"
+    }
+  },
+  "Chemicals": {
+    "stocks": [
+      "ENGRO.KA",
+      "FATIMA.KA",
+      "FFC.KA"
+    ],
+    "best_model": "Ensemble",
+    "best_accuracy": 0.5349854227405247,
+    "baseline": 59.037900874635575,
+    "improvement": -5.5393586005831,
+    "threshold": 0.39999999999999997,
+    "features": [
+      "Close",
+      "Volume",
+      "RSI_14",
+      "MACD",
+      "MACD_Hist",
+      "MACD_Signal",
+      "BB_Position",
+      "BB_Width",
+      "Stoch_K",
+      "Stoch_D",
+      "ATR_14",
+      "Volume_Ratio",
+      "SMA_Cross",
+      "Price_vs_SMA20",
+      "Daily_Return",
+      "EMA_12",
+      "EMA_26"
+    ],
+    "train_size": 3199,
+    "model_files": {
+      "rf": "models/sectors/chemicals_rf.pkl",
+      "gb": "models/sectors/chemicals_gb.pkl",
+      "lr": "models/sectors/chemicals_lr.pkl",
+      "scaler": "models/sectors/chemicals_scaler.pkl"
+    }
+  }
+}

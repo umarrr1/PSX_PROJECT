@@ -1,18 +1,29 @@
-# Data files (too large for GitHub)
+# Market data is NOT committed: the provider's terms restrict redistribution.
+# Anyone can rebuild it with `python scripts/run_pipeline.py`.
+data/raw/
+data/clean/
 data/*.csv
 data/*.npy
 data/*.pkl
-data/*.json
 
-# Model files
-models/
+# Legacy model files from the earlier project phases (kept locally only)
+legacy/models/
+legacy/data/*.csv
+legacy/data/*.npy
+legacy/data/*.pkl
+
+# Large regenerated outputs
+reports/wf_predictions_h*.csv
 
 # Python cache
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
 
-# System files
+# Editor / OS
+.vscode/
 .DS_Store
 Thumbs.db
 
+# Runtime prediction audit log (created when the app is used)
+logs/

@@ -1,0 +1,97 @@
+ticker,step,rows_affected,action,reason
+OGDC.KA,0. raw rows,4916,none,rows as downloaded
+OGDC.KA,1. duplicate dates,0,removed,same date appeared more than once
+OGDC.KA,2. before study start,523,removed,outside study period (starts 2010-01-01; excludes 2008 price freeze)
+OGDC.KA,3. missing values,0,removed,a price or volume field was empty
+OGDC.KA,4. zero-volume days,268,removed,exchange holiday or stale bar repeated by the data source
+OGDC.KA,5. impossible prices,8,removed,non-positive price or High/Low inconsistent with Open/Close
+OGDC.KA,6. extreme daily moves,0,"flagged, kept","move above 15%; real events are kept, listed for review"
+OGDC.KA,7. clean rows,4117,none,rows used for analysis
+PPL.KA,0. raw rows,4916,none,rows as downloaded
+PPL.KA,1. duplicate dates,0,removed,same date appeared more than once
+PPL.KA,2. before study start,523,removed,outside study period (starts 2010-01-01; excludes 2008 price freeze)
+PPL.KA,3. missing values,0,removed,a price or volume field was empty
+PPL.KA,4. zero-volume days,270,removed,exchange holiday or stale bar repeated by the data source
+PPL.KA,5. impossible prices,15,removed,non-positive price or High/Low inconsistent with Open/Close
+PPL.KA,6. extreme daily moves,0,"flagged, kept","move above 15%; real events are kept, listed for review"
+PPL.KA,7. clean rows,4108,none,rows used for analysis
+MARI.KA,0. raw rows,4916,none,rows as downloaded
+MARI.KA,1. duplicate dates,0,removed,same date appeared more than once
+MARI.KA,2. before study start,523,removed,outside study period (starts 2010-01-01; excludes 2008 price freeze)
+MARI.KA,3. missing values,0,removed,a price or volume field was empty
+MARI.KA,4. zero-volume days,270,removed,exchange holiday or stale bar repeated by the data source
+MARI.KA,5. impossible prices,18,removed,non-positive price or High/Low inconsistent with Open/Close
+MARI.KA,6. extreme daily moves,2,"flagged, kept","move above 15%; real events are kept, listed for review"
+MARI.KA,7. clean rows,4105,none,rows used for analysis
+PSO.KA,0. raw rows,4916,none,rows as downloaded
+PSO.KA,1. duplicate dates,0,removed,same date appeared more than once
+PSO.KA,2. before study start,523,removed,outside study period (starts 2010-01-01; excludes 2008 price freeze)
+PSO.KA,3. missing values,0,removed,a price or volume field was empty
+PSO.KA,4. zero-volume days,270,removed,exchange holiday or stale bar repeated by the data source
+PSO.KA,5. impossible prices,15,removed,non-positive price or High/Low inconsistent with Open/Close
+PSO.KA,6. extreme daily moves,0,"flagged, kept","move above 15%; real events are kept, listed for review"
+PSO.KA,7. clean rows,4108,none,rows used for analysis
+HBL.KA,0. raw rows,4916,none,rows as downloaded
+HBL.KA,1. duplicate dates,0,removed,same date appeared more than once
+HBL.KA,2. before study start,523,removed,outside study period (starts 2010-01-01; excludes 2008 price freeze)
+HBL.KA,3. missing values,0,removed,a price or volume field was empty
+HBL.KA,4. zero-volume days,273,removed,exchange holiday or stale bar repeated by the data source
+HBL.KA,5. impossible prices,13,removed,non-positive price or High/Low inconsistent with Open/Close
+HBL.KA,6. extreme daily moves,0,"flagged, kept","move above 15%; real events are kept, listed for review"
+HBL.KA,7. clean rows,4107,none,rows used for analysis
+UBL.KA,0. raw rows,4917,none,rows as downloaded
+UBL.KA,1. duplicate dates,0,removed,same date appeared more than once
+UBL.KA,2. before study start,523,removed,outside study period (starts 2010-01-01; excludes 2008 price freeze)
+UBL.KA,3. missing values,0,removed,a price or volume field was empty
+UBL.KA,4. zero-volume days,276,removed,exchange holiday or stale bar repeated by the data source
+UBL.KA,5. impossible prices,14,removed,non-positive price or High/Low inconsistent with Open/Close
+UBL.KA,6. extreme daily moves,7,"flagged, kept","move above 15%; real events are kept, listed for review"
+UBL.KA,7. clean rows,4104,none,rows used for analysis
+MCB.KA,0. raw rows,4916,none,rows as downloaded
+MCB.KA,1. duplicate dates,0,removed,same date appeared more than once
+MCB.KA,2. before study start,523,removed,outside study period (starts 2010-01-01; excludes 2008 price freeze)
+MCB.KA,3. missing values,0,removed,a price or volume field was empty
+MCB.KA,4. zero-volume days,271,removed,exchange holiday or stale bar repeated by the data source
+MCB.KA,5. impossible prices,18,removed,non-positive price or High/Low inconsistent with Open/Close
+MCB.KA,6. extreme daily moves,0,"flagged, kept","move above 15%; real events are kept, listed for review"
+MCB.KA,7. clean rows,4104,none,rows used for analysis
+MEBL.KA,0. raw rows,4916,none,rows as downloaded
+MEBL.KA,1. duplicate dates,0,removed,same date appeared more than once
+MEBL.KA,2. before study start,523,removed,outside study period (starts 2010-01-01; excludes 2008 price freeze)
+MEBL.KA,3. missing values,0,removed,a price or volume field was empty
+MEBL.KA,4. zero-volume days,312,removed,exchange holiday or stale bar repeated by the data source
+MEBL.KA,5. impossible prices,13,removed,non-positive price or High/Low inconsistent with Open/Close
+MEBL.KA,6. extreme daily moves,0,"flagged, kept","move above 15%; real events are kept, listed for review"
+MEBL.KA,7. clean rows,4068,none,rows used for analysis
+LUCK.KA,0. raw rows,4917,none,rows as downloaded
+LUCK.KA,1. duplicate dates,0,removed,same date appeared more than once
+LUCK.KA,2. before study start,523,removed,outside study period (starts 2010-01-01; excludes 2008 price freeze)
+LUCK.KA,3. missing values,0,removed,a price or volume field was empty
+LUCK.KA,4. zero-volume days,276,removed,exchange holiday or stale bar repeated by the data source
+LUCK.KA,5. impossible prices,14,removed,non-positive price or High/Low inconsistent with Open/Close
+LUCK.KA,6. extreme daily moves,3,"flagged, kept","move above 15%; real events are kept, listed for review"
+LUCK.KA,7. clean rows,4104,none,rows used for analysis
+DGKC.KA,0. raw rows,4916,none,rows as downloaded
+DGKC.KA,1. duplicate dates,0,removed,same date appeared more than once
+DGKC.KA,2. before study start,523,removed,outside study period (starts 2010-01-01; excludes 2008 price freeze)
+DGKC.KA,3. missing values,0,removed,a price or volume field was empty
+DGKC.KA,4. zero-volume days,271,removed,exchange holiday or stale bar repeated by the data source
+DGKC.KA,5. impossible prices,10,removed,non-positive price or High/Low inconsistent with Open/Close
+DGKC.KA,6. extreme daily moves,0,"flagged, kept","move above 15%; real events are kept, listed for review"
+DGKC.KA,7. clean rows,4112,none,rows used for analysis
+FFC.KA,0. raw rows,4916,none,rows as downloaded
+FFC.KA,1. duplicate dates,0,removed,same date appeared more than once
+FFC.KA,2. before study start,523,removed,outside study period (starts 2010-01-01; excludes 2008 price freeze)
+FFC.KA,3. missing values,0,removed,a price or volume field was empty
+FFC.KA,4. zero-volume days,272,removed,exchange holiday or stale bar repeated by the data source
+FFC.KA,5. impossible prices,18,removed,non-positive price or High/Low inconsistent with Open/Close
+FFC.KA,6. extreme daily moves,0,"flagged, kept","move above 15%; real events are kept, listed for review"
+FFC.KA,7. clean rows,4103,none,rows used for analysis
+SYS.KA,0. raw rows,3057,none,rows as downloaded
+SYS.KA,1. duplicate dates,0,removed,same date appeared more than once
+SYS.KA,2. before study start,0,removed,outside study period (starts 2010-01-01; excludes 2008 price freeze)
+SYS.KA,3. missing values,0,removed,a price or volume field was empty
+SYS.KA,4. zero-volume days,177,removed,exchange holiday or stale bar repeated by the data source
+SYS.KA,5. impossible prices,4,removed,non-positive price or High/Low inconsistent with Open/Close
+SYS.KA,6. extreme daily moves,4,"flagged, kept","move above 15%; real events are kept, listed for review"
+SYS.KA,7. clean rows,2876,none,rows used for analysis

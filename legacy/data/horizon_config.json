@@ -1,0 +1,83 @@
+{
+  "7d": {
+    "label": "7-Day (1 Week)",
+    "horizon_days": 7,
+    "threshold": 0.35,
+    "accuracy": 0.4745762711864407,
+    "baseline": 52.89993626513703,
+    "improvement": -5.44230914649296,
+    "features": [
+      "Close",
+      "Volume",
+      "RSI_14",
+      "MACD",
+      "MACD_Hist",
+      "MACD_Signal",
+      "BB_Position",
+      "BB_Width",
+      "Stoch_K",
+      "Stoch_D",
+      "ATR_14",
+      "Volume_Ratio",
+      "SMA_Cross",
+      "Price_vs_SMA20",
+      "Daily_Return",
+      "EMA_12",
+      "EMA_26"
+    ]
+  },
+  "30d": {
+    "label": "30-Day (1 Month)",
+    "horizon_days": 30,
+    "threshold": 0.49999999999999994,
+    "accuracy": 0.6610169491525424,
+    "baseline": 58.76354365838113,
+    "improvement": 7.338151256873111,
+    "features": [
+      "Close",
+      "Volume",
+      "RSI_14",
+      "MACD",
+      "MACD_Hist",
+      "MACD_Signal",
+      "BB_Position",
+      "BB_Width",
+      "Stoch_K",
+      "Stoch_D",
+      "ATR_14",
+      "Volume_Ratio",
+      "SMA_Cross",
+      "Price_vs_SMA20",
+      "Daily_Return",
+      "EMA_12",
+      "EMA_26"
+    ]
+  },
+  "90d": {
+    "label": "90-Day (3 Months)",
+    "horizon_days": 90,
+    "threshold": 0.49999999999999994,
+    "accuracy": 0.597457627118644,
+    "baseline": 64.94582536647546,
+    "improvement": -5.2000626546110595,
+    "features": [
+      "Close",
+      "Volume",
+      "RSI_14",
+      "MACD",
+      "MACD_Hist",
+      "MACD_Signal",
+      "BB_Position",
+      "BB_Width",
+      "Stoch_K",
+      "Stoch_D",
+      "ATR_14",
+      "Volume_Ratio",
+      "SMA_Cross",
+      "Price_vs_SMA20",
+      "Daily_Return",
+      "EMA_12",
+      "EMA_26"
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "ticker": "OGDC",
+  "seq_len": 30,
+  "n_features": 17,
+  "features": [
+    "Close",
+    "Volume",
+    "RSI_14",
+    "MACD",
+    "MACD_Hist",
+    "MACD_Signal",
+    "BB_Position",
+    "BB_Width",
+    "Stoch_K",
+    "Stoch_D",
+    "ATR_14",
+    "Volume_Ratio",
+    "SMA_Cross",
+    "Price_vs_SMA20",
+    "Daily_Return",
+    "EMA_12",
+    "EMA_26"
+  ],
+  "train_size": 1068,
+  "val_size": 205,
+  "test_size": 206,
+  "baseline": 52.89993626513703
+}
