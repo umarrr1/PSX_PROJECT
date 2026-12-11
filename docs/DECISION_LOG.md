@@ -1,14 +1,14 @@
 # Decision log
 
 Every significant technical or methodological decision, with its reason. Entries
-are added in date order and never deleted (Lecture 1, step 2: transparency and
+are added in date order and never deleted; a wrong entry is corrected by a later one (Lecture 1, step 2: transparency and
 integrity).
 
 | # | Date | Decision | Reason | Evidence |
 | --- | --- | --- | --- | --- |
 | 1 | 2026-08-02 | Start with OGDC only, data from Yahoo Finance | Single liquid stock to build the pipeline first | `legacy/`, git commit 87f8b49 |
 | 2 | 2026-08-10 | Drop the LSTM from the ensemble (weight 0) | Did not beat the baseline; cannot be explained to users | `legacy/data/ensemble_config.json` |
-| 3 | 2026-12-07 | Audit of phases 1-9 found four evaluation problems | (a) LSTM notebook shuffled samples before splitting (leakage); (b) ensemble threshold chosen on the test set; (c) 7-day model 47.5% vs 52.9% baseline, 90-day model 59.7% vs 64.9%; (d) baseline stored in percent but accuracy as a fraction, so the app multiplied it by 100 twice (a units error, like the Mars Climate Orbiter case in Lecture 1) | `legacy/README.md` |
+| 3 | 2026-12-07 | Audit of phases 1-9 found four evaluation problems (**point (a) withdrawn, see 17**) | (a) LSTM notebook shuffled samples before splitting (leakage); (b) ensemble threshold chosen on the test set; (c) 7-day model 47.5% vs 52.9% baseline, 90-day model 59.7% vs 64.9%; (d) baseline stored in percent but accuracy as a fraction, so the app multiplied it by 100 twice (a units error, like the Mars Climate Orbiter case in Lecture 1) | `legacy/README.md` |
 | 4 | 2026-12-07 | Remove the 30- and 90-day forecasts | Requested by the project owner; the 90-day model was below baseline, and long horizons have very few independent test periods | `psx_insight/config.py` |
 | 5 | 2026-12-07 | Keep two horizons: next trading day (the proposal's target) and 7 trading days (the app's original main signal) | Matches the proposal and the existing app | `config.HORIZONS` |
 | 6 | 2026-12-07 | Expand from 1 to 12 stocks in 5 sectors; drop ENGRO and HUBC | Proposal requires 10-15 stocks; the source no longer serves ENGRO.KA or HUBC.KA | `docs/DATA_PROTOCOL.md` |
@@ -21,3 +21,7 @@ integrity).
 | 13 | 2026-12-07 | Label chart-pattern success rates as "literature, US stocks" and remove BUY/SELL arrows | The rates were never measured on PSX; BUY/SELL wording is investment advice | `psx_insight/patterns.py`, `app.py` |
 | 14 | 2026-12-07 | Use block bootstrap over dates for confidence intervals, McNemar exact test, Benjamini-Hochberg correction | Same-day returns across stocks are correlated; testing 12 stocks at once raises false positives | `psx_insight/evaluation.py` |
 | 15 | 2026-12-07 | Do not commit raw market data | Provider terms forbid redistribution; the pipeline rebuilds it | `.gitignore`, `LICENSE` |
+| 16 | 2026-12-11 | Replace McNemar's test with a paired block bootstrap (60-day blocks of dates) as the main test | McNemar assumes independent rows. Seven-day labels overlap and stocks move together, so it called the 7-day model "significantly worse" (p < 0.001) when the dependence-aware test gives p = 0.29. Sector differences also stopped being significant | `evaluation.paired_block_test`, `reports/robust.json`, `TestDependenceAwareStatistics` |
+| 17 | 2026-12-11 | Withdraw audit finding 3(a) | Rereading notebooks 05 and 06 showed the split was by date and only training rows were shuffled afterwards, which is correct practice. The first version's 56.3% is instead explained by a 206-row test on one stock and a threshold chosen on that test set | `notebooks/05_feature_engineering.ipynb`, `06_lstm_model.ipynb` |
+| 18 | 2026-12-11 | Replace the reason in decision 12 | The stronger reason: for a linear model with features treated as independent, coefficient x standardised value equals the SHAP value, so no extra package is needed | `explain.lr_contributions` |
+| 19 | 2026-12-11 | Dashboard falls back to saved prices when offline, with a visible warning | A live demonstration must not fail, and old data must never be shown as if it were live | `data.load_recent`, `TestOfflineFallback` |

@@ -19,7 +19,7 @@ Each line points to evidence that can be inspected.
 | Area | Commitment |
 | --- | --- |
 | Confidentiality | No private or client data is used. |
-| Competence | Methods are ones the author can explain and defend in the viva; the LSTM was dropped because it could not be explained. |
+| Competence | Methods are ones the author can explain and defend in the viva; the LSTM was dropped because it did not beat its baseline and could not be explained. |
 | Intellectual property | All libraries are open source and listed with versions; every source is cited in IEEE style; code is original and released under MIT. |
 | Computer misuse | No scraping behind logins, no high-rate requests, no attempt to bypass access limits. |
 

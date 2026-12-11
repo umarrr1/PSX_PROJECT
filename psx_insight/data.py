@@ -140,6 +140,28 @@ def cleaning_log_frame(steps: list[CleaningStep]) -> pd.DataFrame:
     return pd.DataFrame([asdict(s) for s in steps])
 
 
+def load_recent(ticker: str, days: int = 600, fetch=None) -> tuple[pd.DataFrame, bool]:
+    """Recent prices for the dashboard: (data, is_live).
+
+    Tries the live source first. If it is unreachable (no internet, source
+    down), falls back to the cleaned copy saved by the last pipeline run, so
+    the dashboard still works. `is_live` lets the app SAY which one is shown:
+    silently showing old data would mislead the user.
+    """
+    fetch = fetch or fetch_recent
+    try:
+        live = fetch(ticker, days)
+        if not live.empty:
+            return live, True
+    except Exception as err:  # network errors vary by library version
+        print(f"live data unavailable for {ticker}: {err}")
+    path = config.CLEAN_DIR / f"{ticker}.csv"
+    if ticker in config.STOCKS and path.exists():
+        saved = pd.read_csv(path, index_col="Date", parse_dates=True)
+        return saved[saved.index >= saved.index.max() - pd.Timedelta(days=days)], False
+    return pd.DataFrame(columns=PRICE_COLS), False
+
+
 def fetch_recent(ticker: str, days: int = 400) -> pd.DataFrame:
     """Download and clean recent data for the live dashboard."""
     start = (pd.Timestamp.today() - pd.Timedelta(days=days)).strftime("%Y-%m-%d")

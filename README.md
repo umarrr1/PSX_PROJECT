@@ -20,11 +20,24 @@ measurement of how common mistakes inflate results.
 conda activate psx                        # Python 3.11 environment
 pip install -r requirements.txt           # pinned versions
 python scripts/run_pipeline.py            # download, clean, evaluate, train (~10-20 min)
-python -m unittest discover -s tests -v   # 12 automated checks
+python -m unittest discover -s tests -v   # 15 automated checks
 streamlit run app.py                      # open http://localhost:8501
 ```
 
 `run_pipeline.py --offline` re-runs everything from the stored raw downloads.
+
+On Windows, double-click `Start_PSX_Insight.bat` instead of the last command.
+
+## Results
+
+| Forecast | Model | Best simple rule | Difference (95% CI) | p |
+| --- | --- | --- | --- | --- |
+| Next trading day | 52.0% | 52.3% (repeat last move) | -0.4 points (-1.2 to +0.4) | 0.36 |
+| 7 trading days | 50.0% | 51.5% (most common direction) | -1.5 points (-4.4 to +1.3) | 0.29 |
+
+Neither model reliably beats a one-line rule. The next-day model does beat a coin flip
+(+2.0 points, p < 0.001), but so does the rule. A random train/test split would have
+inflated accuracy by 1.6 and 3.3 points.
 
 ## What is where
 
@@ -36,7 +49,8 @@ streamlit run app.py                      # open http://localhost:8501
 | `tests/` | Unit tests for look-ahead, leakage, cleaning, statistics and the audit log |
 | `artifacts/` | Trained models (`model_h1`, `model_h7`) and their metadata |
 | `reports/` | Evaluation tables (CSV), `summary.json`, `cleaning_log.csv`, `figures/` |
-| `docs/` | Model card, data protocol, decision log, ethics checklist, risk register, monitoring plan |
+| `docs/` | Model card, data protocol, decision log, ethics checklist, risk register, monitoring plan, user guide, viva guide, course mapping |
+| `report/` | Final report, progress report, slides, and the scripts that build them |
 | `logs/prediction_log.csv` | Audit log of every prediction shown in the app |
 | `notebooks/` | Exploratory notebooks from the first project phases (historical record) |
 | `legacy/` | Files from the first version, kept for transparency (see `legacy/README.md`) |
@@ -50,7 +64,7 @@ ensemble of Logistic Regression, Random Forest and Gradient Boosting is evaluate
 **walk-forward validation**: retrained every quarter on past data only, with a purge
 gap equal to the horizon, and tested on the next quarter. It is compared with three
 baselines (majority class, persistence, always UP) using block-bootstrap confidence
-intervals, McNemar's test and Benjamini-Hochberg correction. Explanations come from
+intervals, a paired block-bootstrap test and Benjamini-Hochberg correction. Explanations come from
 permutation importance and exact Logistic Regression contributions.
 
 ## Professional practice

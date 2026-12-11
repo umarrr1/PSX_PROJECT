@@ -14,7 +14,7 @@ and ethical collection).
 | Access method | Public endpoints, no login, no bypassing of limits; one request per stock with a 1-second pause |
 | Terms of use | Yahoo data is for personal, non-commercial use and may not be redistributed. Therefore raw data is **not committed** to the repository (`.gitignore`); each user downloads it with `scripts/run_pipeline.py` |
 | Legal basis (Pakistan) | No personal data is processed, so data-protection rules on personal data do not apply. The Prevention of Electronic Crimes Act 2016 is respected: no unauthorised access to any system |
-| Backup source | PSX Data Portal (dps.psx.com.pk) daily summaries. **To do before submission:** compare closing prices for 10 random dates per stock and record the result here |
+| Backup source | PSX Data Portal (dps.psx.com.pk) daily summaries. Not yet used: prices have **not** been independently checked against it, and this is stated as a limitation in the report |
 
 ## 2. Stock universe (fixed before modelling)
 
@@ -64,7 +64,7 @@ moves in total (UBL 7, SYS 4, LUCK 3, MARI 2), which were kept.
 
 ## 5. Known data limitations
 
-* Free data can contain errors. A cross-check against the PSX portal is planned (section 1) but covers a sample only, not every row.
+* Free data can contain errors. Prices were not independently checked against the exchange (section 1).
 * Adjusted prices depend on the provider's corporate-action records.
 * Survivorship: all 12 stocks still trade today. Companies that were delisted are not
   included, which can make the market look more stable than it was.

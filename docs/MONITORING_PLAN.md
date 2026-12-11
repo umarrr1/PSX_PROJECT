@@ -27,8 +27,11 @@ Planned cadence: quarterly, matching the walk-forward test block size.
 
 ## Responsibilities
 
-| Task | Owner | Reviewer |
-| --- | --- | --- |
-| Weekly drift and accuracy check | Explainability and deployment lead | Project lead |
-| Quarterly retraining | Modelling and evaluation lead | Data engineer |
-| Data source health | Data engineer | Modelling lead |
+This is an individual project, so the author owns every task. Because nobody else reviews
+the work, the automated tests and the decision log act as the second check.
+
+| Task | Owner |
+| --- | --- |
+| Weekly drift and accuracy check | Umar Qasim |
+| Quarterly retraining | Umar Qasim |
+| Data source health | Umar Qasim |

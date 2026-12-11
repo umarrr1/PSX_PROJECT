@@ -108,6 +108,44 @@ class TestValidation(unittest.TestCase):
         self.assertGreater(hi, p["ok"].mean())
 
 
+class TestDependenceAwareStatistics(unittest.TestCase):
+    """The main conclusions rest on this test, so it is checked directly."""
+
+    @staticmethod
+    def panel(gain, seed=0, days=600, stocks=12):
+        """Rows where all stocks share the same daily luck (fully dependent)."""
+        luck = np.random.default_rng(seed).normal(gain, 1, days)
+        dates = np.repeat(pd.bdate_range("2015-01-01", periods=days), stocks)
+        return pd.DataFrame({"Date": dates, "gain": np.repeat(luck, stocks)})
+
+    def test_false_positive_rate_is_controlled(self):
+        """With NO real difference, it must rarely claim one, although rows are dependent."""
+        hits = sum(evaluation.paired_block_test(self.panel(0, seed), "gain", n_boot=200)["p_value"] < 0.05
+                   for seed in range(60))
+        self.assertLessEqual(hits, 10)     # expect 3-5; a row-wise test would give about 35
+
+    def test_detects_a_real_difference(self):
+        self.assertLess(evaluation.paired_block_test(self.panel(0.5), "gain", n_boot=500)["p_value"], 0.05)
+
+
+class TestOfflineFallback(unittest.TestCase):
+    def test_saved_copy_is_used_and_labelled(self):
+        """No internet must not crash the app, and must not be hidden either."""
+        def broken(ticker, days):
+            raise ConnectionError("no internet")
+        with tempfile.TemporaryDirectory() as d:
+            old, config.CLEAN_DIR = config.CLEAN_DIR, Path(d)
+            try:
+                synthetic_prices().to_csv(Path(d) / "OGDC.KA.csv")
+                df, live = data.load_recent("OGDC.KA", 200, fetch=broken)
+                self.assertFalse(live)
+                self.assertGreater(len(df), 80)
+                missing, live = data.load_recent("NOPE.KA", 200, fetch=broken)
+                self.assertTrue(missing.empty)
+            finally:
+                config.CLEAN_DIR = old
+
+
 class TestModelAndExplain(unittest.TestCase):
     def test_lr_contributions_match_log_odds(self):
         """Contributions + intercept must equal the LR member's log-odds."""

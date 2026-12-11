@@ -15,6 +15,8 @@ const leak = h => csv(`leakage_h${h}.csv`);
 const tick = h => csv(`ticker_h${h}.csv`);
 const sigList = (h, d) => tick(h).filter(r => r.p_adj_bh < 0.05 && (d > 0 ? r.model_acc > r.baseline_acc : r.model_acc < r.baseline_acc)).map(r => r.ticker.replace(".KA", ""));
 const BASE = { majority: "majority class", persistence: "persistence", always_up: "always UP" };
+const ROB = JSON.parse(fs.readFileSync(path.join(L.REP, "robust.json"), "utf8"));
+const sgn = x => `${x < 0 ? "−" : "+"}${Math.abs(x * 100).toFixed(1)}`;
 const FIG = path.join(L.REP, "figures", "report");
 const SHOT = path.join(L.REP, "figures", "app_screenshot.png");
 
@@ -34,11 +36,11 @@ pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFac
 const C = pres.SchemeColor;
 
 pres.defineSlideMaster({ title: "DARK", background: { color: HEX.dk2 }, objects: [
-  { placeholder: { options: { name: "title", type: "title", x: 0.8, y: 2.2, w: 11.7, h: 1.6, fontSize: 44, bold: true, color: C.background1, valign: "bottom" }, text: "" } },
-  { placeholder: { options: { name: "body", type: "body", x: 0.8, y: 3.9, w: 11.7, h: 1.8, fontSize: 20, color: "D9E6DF", valign: "top" }, text: "" } },
+  { placeholder: { options: { name: "title", type: "title", x: 0.8, y: 2.2, w: 11.7, h: 1.6, fontSize: 44, bold: true, color: C.background1, valign: "bottom", align: "left", margin: 0 }, text: "" } },
+  { placeholder: { options: { name: "body", type: "body", x: 0.8, y: 3.9, w: 11.7, h: 2.2, fontSize: 20, color: "D9E6DF", valign: "top", margin: 0 }, text: "" } },
 ]});
 pres.defineSlideMaster({ title: "CONTENT", background: { color: HEX.lt1 }, objects: [
-  { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.35, w: 12.1, h: 0.9, fontSize: 32, bold: true, color: C.text2, valign: "middle" }, text: "" } },
+  { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.35, w: 12.1, h: 0.9, fontSize: 30, bold: true, color: C.text2, valign: "middle", align: "left", margin: 0 }, text: "" } },
   { text: { text: "PSX Insight · Professional Practices (Data Science)", options: { x: 0.6, y: 7.0, w: 8, h: 0.3, fontSize: 10, color: HEX.accent4 } } },
 ], slideNumber: { x: 12.2, y: 7.0, w: 0.6, h: 0.3, fontSize: 10, color: HEX.accent4 } });
 
@@ -138,17 +140,17 @@ T(s, "Purge gap = h days", { x: 4.3, y: 5.15, w: 2.5, h: 0.4, fontSize: 13, ital
 T(s, "time →", { x: 10.5, y: 5.15, w: 1.5, h: 0.4, fontSize: 13, color: C.accent4 });
 const vb = [["Retrain every quarter", "on all earlier days, test on the next 63 trading days"],
             ["Three baselines", "majority class · persistence (repeat last move) · always UP"],
-            ["Statistics", "block-bootstrap 95% CI · McNemar test · Benjamini-Hochberg"]];
+            ["Statistics", "paired block bootstrap, because rows are not independent"]];
 vb.forEach(([a, b], i) => {
   card(s, 0.6 + i * 4.1, 5.65, 3.85, 1.15);
   T(s, a, { x: 0.8 + i * 4.1, y: 5.75, w: 3.5, h: 0.4, bold: true, fontSize: 15, color: C.text2 });
   T(s, b, { x: 0.8 + i * 4.1, y: 6.15, w: 3.5, h: 0.6, fontSize: 13 });
 });
-s.addNotes("This is the most important design choice. The model is retrained every quarter using only earlier days, then tested on the next quarter, like using it in real time. A seven-day label looks seven days ahead, so I drop the last seven training days before each test block. This purge stops test prices from leaking into training labels. Every model is compared with three simple rules on the same days, with confidence intervals and significance tests.");
+s.addNotes("This is the most important design choice. The model is retrained every quarter using only earlier days, then tested on the next quarter, like using it in real time. A seven-day label looks seven days ahead, so I drop the last seven training days before each test block. This purge stops test prices from leaking into training labels. Every model is compared with three simple rules on the same days, with a significance test that allows for stocks moving together.");
 
 // 6. RQ1 results ----------------------------------------------------------------
 s = slide("CONTENT", "Results");
-s.addText("RQ1: the models do not beat a simple rule", { placeholder: "title" });
+s.addText("RQ1: no reliable gain over a one-line rule", { placeholder: "title" });
 [1, 7].forEach((h, i) => {
   const x = 0.6 + i * 3.25, w = WF(h);
   card(s, x, 1.45, 3.0, 2.6);
@@ -156,12 +158,19 @@ s.addText("RQ1: the models do not beat a simple rule", { placeholder: "title" })
   T(s, pct(w.accuracy), { x: x + 0.2, y: 2.0, w: 2.6, h: 0.9, fontSize: 44, bold: true, fontFace: "Cambria", color: C.accent1 });
   T(s, `model (95% CI ${pp(w.acc_ci[0])}–${pp(w.acc_ci[1])})`, { x: x + 0.2, y: 2.9, w: 2.6, h: 0.35, fontSize: 12 });
   T(s, `${pct(w.baseline_accuracy)} ${BASE[w.best_baseline]} baseline`, { x: x + 0.2, y: 3.25, w: 2.6, h: 0.35, fontSize: 13, bold: true, color: C.accent2 });
-  T(s, `McNemar ${L.pEq(w.mcnemar_vs_baseline.p_value)}`, { x: x + 0.2, y: 3.6, w: 2.6, h: 0.35, fontSize: 12, color: C.accent4 });
+  T(s, `difference ${sgn(w.paired_vs_baseline.diff)} points, ${L.pEq(w.paired_vs_baseline.p_value)}`, { x: x + 0.2, y: 3.6, w: 2.6, h: 0.35, fontSize: 12, color: C.accent4 });
 });
 img(s, path.join(FIG, "fig_accuracy.png"), 7.2, 1.35, 5.6);
-T(s, "Consistent with the efficient market hypothesis (Fama, 1970): past prices of liquid stocks carry little usable signal. A valid finding, reported plainly.",
-  { x: 0.6, y: 4.4, w: 6.2, h: 1.2, fontSize: 15 });
-s.addNotes(`Here is the main answer. For the next day the model reached ${pct(WF(1).accuracy)}, while simply repeating the last move reached ${pct(WF(1).baseline_accuracy)}. For seven days the model reached ${pct(WF(7).accuracy)} against ${pct(WF(7).baseline_accuracy)} for the best baseline. For the next day the difference is not significant. For seven days the model is significantly worse than simply predicting the most common outcome. So I cannot reject the null hypothesis at either horizon. This matches market efficiency theory. A professional reports this result instead of hiding it or tuning until the number looks good.`);
+[["Better than a coin flip?", `Next day: yes, ${sgn(WF(1).paired_vs_chance.diff)} points. Seven days: no.`],
+ ["Better than a one-line rule?", "No, at either horizon."],
+ ["Why?", "Market efficiency: past prices already contain little usable signal (Fama, 1970)."]].forEach(([a, b], i) => {
+  const y = 4.35 + i * 0.85;
+  circleNum(s, 0.6, y, i + 1);
+  T(s, a, { x: 1.35, y, w: 5.5, h: 0.3, bold: true, fontSize: 15, color: C.text2 });
+  T(s, b, { x: 1.35, y: y + 0.3, w: 5.5, h: 0.5, fontSize: 14 });
+});
+T(s, "Blue: my model. Grey: its three parts. Gold: simple rules.", { x: 7.2, y: 5.0, w: 5.6, h: 0.4, fontSize: 13, italic: true, color: C.accent4 });
+s.addNotes(`This is the main answer. For the next day my model was right ${pct(WF(1).accuracy)} of the time. Simply repeating the last move scored ${pct(WF(1).baseline_accuracy)}. For seven days, my model scored ${pct(WF(7).accuracy)} against ${pct(WF(7).baseline_accuracy)}. Neither difference is statistically significant. The next-day model does beat a coin flip, so there is a small real signal, but one line of code captures it just as well. So I cannot reject the null hypothesis. I am reporting that plainly, instead of adjusting the model until the number looked good.`);
 
 // 7. RQ2 leakage --------------------------------------------------------------
 s = slide("CONTENT", "Results");
@@ -176,36 +185,35 @@ s.addChart(pres.charts.BAR, [
      valAxisMinVal: 45, valGridLine: { style: "none" }, catGridLine: { style: "none" },
      showLegend: true, legendPos: "b", legendFontSize: 12, legendFontFace: "+mn-lt",
      showTitle: true, title: "Reported accuracy (%) for the same model and data", titleFontSize: 14, titleFontFace: "+mn-lt", titleColor: HEX.dk1 });
-const gap = h => (leak(h)[0].accuracy - leak(h)[2].accuracy) * 100;
-card(s, 8.4, 1.6, 4.3, 2.3);
-T(s, `+${gap(7).toFixed(1)} pts`, { x: 8.6, y: 1.8, w: 3.9, h: 0.9, fontSize: 40, bold: true, fontFace: "Cambria", color: C.accent3 });
-T(s, "false gain from a random split at 7 days, because neighbouring 7-day labels overlap", { x: 8.6, y: 2.75, w: 3.9, h: 1.0, fontSize: 14 });
-T(s, "Both mistakes were in my own first version: the LSTM notebook shuffled its data, and the threshold was chosen on the test set.",
-  { x: 8.4, y: 4.3, w: 4.3, h: 1.6, fontSize: 15, italic: true, color: C.text2 });
-s.addNotes(`I trained the same model three ways on the same data. A random split reported ${pct(leak(1)[0].accuracy)} for one day and ${pct(leak(7)[0].accuracy)} for seven days, against ${pct(leak(1)[2].accuracy)} and ${pct(leak(7)[2].accuracy)} with correct walk-forward testing. The seven-day gap is large because neighbouring seven-day labels share most of their future prices, so a random split gives the model the answer. My own first version made both of these mistakes. That is why I audited it.`);
+const gap = h => ROB[h].random_split.same_rows_gap;
+card(s, 8.4, 1.6, 4.3, 2.5);
+T(s, `${sgn(gap(7).diff)} points`, { x: 8.6, y: 1.75, w: 3.9, h: 0.9, fontSize: 40, bold: true, fontFace: "Cambria", color: C.accent3 });
+T(s, "of false accuracy at 7 days from a random split (average of five splits, same rows; next day: " + sgn(gap(1).diff) + ")", { x: 8.6, y: 2.75, w: 3.9, h: 1.2, fontSize: 14 });
+T(s, "A model no better than a coin flip now looks like it works. Nothing about the model changed, only how it was tested.",
+  { x: 8.4, y: 4.4, w: 4.3, h: 1.6, fontSize: 16, italic: true, color: C.text2 });
+s.addNotes(`Here I made the common mistakes on purpose, to measure the damage. Same model, same data, only the test changes. With a random split, the seven-day model appears to score ${pct(leak(7)[0].accuracy)}. Tested honestly, it is ${pct(leak(7)[2].accuracy)}, a coin flip. The random split cheats because neighbouring seven-day labels share six of their days, so the model has nearly seen the answer. This is the most important lesson of the project: how you test matters more than which algorithm you choose.`);
 
 // 8. RQ3/RQ4 -----------------------------------------------------------------
 s = slide("CONTENT", "Results");
-s.addText("RQ3 and RQ4: results differ by stock, sector and year", { placeholder: "title" });
+s.addText("RQ3 and RQ4: no stock or sector is reliably easier", { placeholder: "title" });
 img(s, path.join(FIG, "fig_per_stock.png"), 0.6, 1.35, 6.3);
 const pts = [
-  `Significantly better than baseline: ${sigList(1, 1).join(", ") || "none"} (h=1), ${sigList(7, 1).join(", ") || "none"} (h=7)`,
-  `Significantly worse: ${sigList(1, -1).join(", ") || "none"} (h=1), ${sigList(7, -1).join(", ") || "none"} (h=7)`,
-  `Sector differences are significant (chi-square ${L.pEq(M[1].sector_chi2.p_value)} at h=1)`,
-  `Feature rankings only partly shared across stocks (mean Spearman ${M[1].importance_consistency.mean_spearman.toFixed(2)})`,
-  "A single pooled number can hide stocks where the model does harm",
+  `Only ${sigList(1, 1).join(", ") || "none"} beats its simple rule, for one day. That is 1 win in 24 checks, so it needs confirming on new data`,
+  `Sector differences could be luck (permutation ${L.pEq(ROB[1].sector_perm.p)} and ${L.pEq(ROB[7].sector_perm.p)})`,
+  `Important features agree only weakly between stocks (rank correlation ${M[1].importance_consistency.mean_spearman.toFixed(2)} and ${M[7].importance_consistency.mean_spearman.toFixed(2)})`,
+  "Most useful next-day inputs: price against its 20-day average, trading volume, latest daily return",
 ];
 T(s, pts.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < pts.length - 1 } })),
   { x: 7.3, y: 1.6, w: 5.4, h: 4.6, fontSize: 16, paraSpaceAfter: 10 });
-s.addNotes("Looking inside the average shows variation. Green bars are stocks where the model was significantly better than its baseline after correcting for testing twelve stocks; red bars are significantly worse. Sectors differ, and the important features differ between stocks. That is why I report results per stock and per year, not only one pooled number.");
+s.addNotes("Here I looked inside the average. Each bar is one stock: right of zero means my model beat the simple rule. Only Meezan Bank for one day passes the test, and that is one success in twenty-four checks, so I would confirm it on new data before believing it. Sector differences could be luck. The important features agree only weakly between stocks. An honest analyst does not pick the one green bar and advertise it.");
 
 // 9. Audit -------------------------------------------------------------------
 s = slide("CONTENT", "Professional practice");
 s.addText("I audited my own first version and fixed four faults", { placeholder: "title" });
-const faults = [["Data leakage", "LSTM notebook shuffled samples before splitting", "Walk-forward + purge, unit test"],
-                ["Tuning on test", "Threshold 0.45 chosen on test results", "Fixed at 0.5 in advance"],
-                ["Below baseline", "Old 7-day 47.5% vs 52.9%; 90-day 59.7% vs 64.9%", "Reported; 30/90-day removed"],
-                ["Units error", "Baseline in %, accuracy as fraction: shown x100 twice", "One metadata format"]];
+const faults = [["Test too small", "56.3% came from one stock and 206 test rows: the true value could be 49% to 63%", "12 stocks, 39,000+ tests"],
+                ["Tuned on the test", "The threshold was chosen on the same rows used for scoring", "Fixed at 0.5 beforehand"],
+                ["Below baseline", "Old 7-day: 47.5% vs 52.9%. Old 90-day: 59.7% vs 64.9%", "90-day removed, 7-day rebuilt"],
+                ["Units error", "Baseline stored as %, accuracy as a fraction: multiplied by 100 twice", "One consistent format"]];
 faults.forEach(([a, b, c], i) => {
   const y = 1.5 + i * 1.2;
   card(s, 0.6, y, 12.1, 1.0);
@@ -216,7 +224,27 @@ faults.forEach(([a, b, c], i) => {
 });
 T(s, "Lecture 1: the Mars Climate Orbiter was lost to a units mismatch. Fault 4 was the same kind of error, at small scale.",
   { x: 0.6, y: 6.35, w: 12.1, h: 0.5, italic: true, fontSize: 15, color: C.accent4 });
-s.addNotes("Professional practice includes being honest about my own mistakes. Before the final evaluation I audited the first version and found four faults. The units error is a small version of the Mars Climate Orbiter case from Lecture 1. One part stored the baseline in percent and another treated it as a fraction, so the app showed it multiplied by one hundred twice. Each fault is fixed, logged in the decision log, and where possible covered by an automated test.");
+s.addNotes("Before the final evaluation I audited my own first version. It reported 56 percent, but on one stock and only 206 rows, so the real value could be anywhere from 49 to 63 percent. The threshold had been chosen on the test rows. Two forecasts were worse than their baselines. And there was a units error, the same kind of mistake that destroyed the Mars Climate Orbiter from Lecture 1. Each one is fixed and written in the decision log.");
+
+// 10. Course mapping -----------------------------------------------------------
+s = slide("CONTENT", "Professional practice");
+s.addText("What the course teaches, and the proof in my project", { placeholder: "title" });
+const course = [["Competence", "I use only methods I can explain. The LSTM was dropped"],
+                ["Confidentiality", "Public prices only. No personal data at any step"],
+                ["Intellectual property", "Sources cited, MIT licence, price data not republished"],
+                ["Computer misuse", "No bypassed logins or limits, slow request rate"],
+                ["Software process", "Proposal, code, 15 automated tests, monitoring plan"],
+                ["Software = more than code", "Program, settings, system docs and a user guide"],
+                ["Warranty and liability", "Licensed \"as is\", but limits are shown to every user"],
+                ["Ethical dilemma", "BUY/SELL arrows looked good but could cost people money. I removed them"]];
+course.forEach(([a, b], i) => {
+  const x = 0.6 + (i % 2) * 6.15, y = 1.45 + Math.floor(i / 2) * 1.35;
+  card(s, x, y, 5.95, 1.2);
+  circleNum(s, x + 0.2, y + 0.32, i + 1);
+  T(s, a, { x: x + 0.95, y: y + 0.13, w: 4.8, h: 0.35, bold: true, fontSize: 16, color: C.text2 });
+  T(s, b, { x: x + 0.95, y: y + 0.5, w: 4.8, h: 0.62, fontSize: 14 });
+});
+s.addNotes("This slide links the course to my project. The first four are the areas of professional responsibility: competence, confidentiality, intellectual property and computer misuse. Then the software process, the idea that software is more than code, and liability. The one I learned most from is the ethical dilemma. My first version had big BUY and SELL arrows. They looked impressive. But I had no evidence that they worked, and a person could lose money following them. So I asked the question from the lecture, who is affected, and I removed them.");
 
 // 10. Dashboard ----------------------------------------------------------------
 s = slide("CONTENT", "Professional practice");
@@ -228,17 +256,43 @@ const dash = ["Probability of a rise, not a BUY/SELL signal", "Tested accuracy, 
               "Data-drift check (PSI) and a monitoring plan", "Not financial advice, stated on every screen"];
 T(s, dash.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < dash.length - 1 } })),
   { x: 8.4, y: 1.5, w: 4.3, h: 4.8, fontSize: 16, paraSpaceAfter: 10 });
-s.addNotes("This is the Streamlit dashboard, which I will demonstrate. It shows a probability, never a buy or sell instruction. Each prediction sits next to its tested accuracy, confidence interval and the baseline, so users can judge it. The Why tab explains which indicators pushed the prediction. Every prediction is logged for later checking, and a drift table shows when the data has changed enough to retrain. I removed the old model-weight sliders because they changed the model while the screen still showed the original model's accuracy.");
+s.addNotes("[SWITCH TO THE APP: about 90 seconds] This is the dashboard. I choose a stock and press Analyze. It shows a probability, never an instruction to buy or sell. Under each prediction is its own track record, including this line in orange: not shown to beat the baseline. The software admits its own limits. The Why tab shows which indicators pushed the prediction up or down. And the Monitoring tab keeps a log of every prediction, so it can be checked later. [RETURN TO SLIDES]");
 
 // 11. Conclusion ----------------------------------------------------------------
 s = slide("DARK", "Conclusion");
 s.addText("The evaluation decides whether a prediction can be trusted", { placeholder: "title" });
 s.addText([
-  { text: `Honest result: ${pct(WF(1).accuracy)} (1 day) and ${pct(WF(7).accuracy)} (7 days), with no reliable advantage over a simple baseline`, options: { bullet: true, breakLine: true } },
-  { text: "Limitations: one free data source, survivorship bias, no transaction costs, approximate p-values", options: { bullet: true, breakLine: true } },
-  { text: "Next: news and macro features, delisted stocks, a cost-aware trading test, one quarter of live monitoring", options: { bullet: true } },
+  { text: `Result: ${pct(WF(1).accuracy)} for one day, ${pct(WF(7).accuracy)} for seven days. No reliable gain over a one-line rule`, options: { bullet: true, breakLine: true } },
+  { text: "Lesson: testing honestly mattered more than the choice of algorithm", options: { bullet: true, breakLine: true } },
+  { text: "Limits: one free data source, only surviving companies, no trading costs", options: { bullet: true, breakLine: true } },
+  { text: "Next: news and economic data, delisted companies, one quarter of live monitoring", options: { bullet: true } },
 ], { placeholder: "body", fontSize: 18 });
-s.addNotes("To conclude: technical-indicator models on liquid PSX stocks show no reliable advantage over simple rules once they are tested correctly, and the way a model is evaluated matters more than which algorithm is used. I state my limitations openly: one data source, only surviving companies, no trading costs, and approximate p-values. Future work would add news and macro data and monitor the live system for a full quarter. Thank you. I am happy to take questions.");
+s.addNotes("To conclude. My model reached 52 percent for one day and 50 percent for seven days, with no reliable gain over a one-line rule. The lesson is that honest testing mattered more than the algorithm. My limits are one free data source, only companies that still exist, and no trading costs. The lecture says trust is built on honest communication. I would rather show you a true 52 percent than a false 56. Thank you, and I am happy to take questions.");
+
+// Backup slides for questions ---------------------------------------------------
+s = slide("CONTENT", "Backup");
+s.addText("Backup: why did 56% become 52%?", { placeholder: "title" });
+s.addTable([["", "First version", "Final version"], ["Stocks", "1 (OGDC)", "12, in 5 sectors"], ["Test predictions", "206", WF(1).test_rows.toLocaleString("en-US")],
+  ["Accuracy", "56.3%", pct(WF(1).accuracy)], ["95% interval", "about 49.5% to 63.1%", `${pp(WF(1).acc_ci[0])}% to ${pp(WF(1).acc_ci[1])}%`],
+  ["Decision threshold", "Chosen on the test rows", "Fixed at 0.5"], ["Predicts", "5 days ahead", "1 and 7 days ahead"]].map((r, i) => r.map((c, j) => ({ text: c,
+    options: { bold: i === 0 || j === 0, color: i === 0 ? C.background1 : C.text1, fill: { color: i === 0 ? C.accent1 : i % 2 ? C.background2 : C.background1 } } }))),
+  { x: 0.6, y: 1.5, w: 12.1, colW: [3.3, 4.4, 4.4], rowH: 0.55, fontSize: 16, valign: "middle", border: { type: "none" } });
+T(s, "The two figures are not a fair comparison: the target is different too. The old interval is so wide that it includes 52%, and even 50%.",
+  { x: 0.6, y: 5.8, w: 12.1, h: 0.8, fontSize: 16, italic: true, color: C.text2 });
+s.addNotes("Use only if asked. The old 56 percent was not stronger evidence. It was a small test on one stock, with the threshold picked on the test rows.");
+
+s = slide("CONTENT", "Backup");
+s.addText("Backup: why a block bootstrap and not McNemar's test?", { placeholder: "title" });
+[["The problem", "McNemar's test assumes every prediction is independent. Mine are not: 12 stocks move together, and neighbouring 7-day labels share 6 days."],
+ ["What went wrong", `McNemar called the 7-day model "significantly worse" (${L.pEq(WF(7).mcnemar_vs_baseline.p_value)}). That was false certainty.`],
+ ["The fix", `Resample whole 60-day blocks, so related days stay together. The result becomes ${L.pEq(WF(7).paired_vs_baseline.p_value)}: no clear difference.`]].forEach(([a, b], i) => {
+  const y = 1.5 + i * 1.7;
+  card(s, 0.6, y, 12.1, 1.45);
+  circleNum(s, 0.85, y + 0.45, i + 1);
+  T(s, a, { x: 1.7, y, w: 2.6, h: 1.45, bold: true, fontSize: 18, color: C.text2, valign: "middle" });
+  T(s, b, { x: 4.4, y, w: 8.0, h: 1.45, fontSize: 16, valign: "middle" });
+});
+s.addNotes("Use only if asked about statistics. I found and corrected this myself: see entry 16 in the decision log.");
 
 // ------------------------------------------------------------------------------
 const out = path.join(L.ROOT, "report", "PSX_Insight_Presentation.pptx");

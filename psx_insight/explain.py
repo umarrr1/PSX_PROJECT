@@ -8,9 +8,9 @@
   each term coef_i * z_i is that feature's push towards UP (+) or DOWN (-),
   measured against an average day in the training data.
 
-Note: the proposal planned SHAP. SHAP is not installed in the project
-environment, so these two standard, dependency-free methods are used
-instead (recorded in docs/DECISION_LOG.md).
+Note: the proposal planned SHAP. For a linear model whose features are treated
+as independent, coef_i * z_i IS the SHAP value of feature i, so no extra
+package is needed (docs/DECISION_LOG.md, no. 18).
 """
 
 from __future__ import annotations

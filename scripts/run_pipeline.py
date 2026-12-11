@@ -254,6 +254,9 @@ def main() -> None:
 
     (config.REPORT_DIR / "summary.json").write_text(json.dumps(summary, indent=2, default=str))
     plot_results(results)
+    print("\n6. Dependence-aware robustness checks")
+    import robust_checks
+    robust_checks.main()
     print(f"\nDone in {(time.time() - t0) / 60:.1f} min. Version {version}")
 
 

@@ -65,17 +65,30 @@ def load_artifacts() -> dict:
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def get_prices(ticker: str, days: int = 600) -> pd.DataFrame:
-    """Recent cleaned prices (cached for one hour to avoid repeated downloads)."""
-    return data.fetch_recent(ticker, days=days)
+def _live_prices(ticker: str, days: int) -> pd.DataFrame:
+    """Live prices, cached for one hour. Raises when empty so that a failed
+    download is never cached."""
+    df = data.fetch_recent(ticker, days=days)
+    if df.empty:
+        raise LookupError("no data returned")
+    return df
+
+
+def get_prices(ticker: str, days: int = 600) -> tuple[pd.DataFrame, bool]:
+    """(prices, is_live): live data, or the saved copy when offline."""
+    return data.load_recent(ticker, days, fetch=_live_prices)
+
+
+def p_text(p: float) -> str:
+    return "p < 0.001" if p < 0.001 else f"p = {p:.3f}"
 
 
 def beats_baseline(meta: dict) -> bool:
     """True only if the model is better than the best baseline AND the
-    difference is statistically significant (McNemar, alpha = 0.05)."""
+    difference is statistically significant (paired block bootstrap)."""
     wf = meta["walk_forward"]
     return (wf["accuracy"] > wf["baseline_accuracy"]
-            and wf["mcnemar_vs_baseline"]["p_value"] < config.ALPHA)
+            and wf["paired_vs_baseline"]["p_value"] < config.ALPHA)
 
 
 BASELINE_NAMES = {"majority": "always predict the most common direction",
@@ -98,16 +111,17 @@ def horizon_card(h: int, pred: dict, meta: dict, price: float, vol20: float) -> 
     """One card: direction, probability, 68% range and the honest track record."""
     wf = meta["walk_forward"]
     up = pred["direction"] == "UP"
-    col = GREEN if up else RED
+    ok = beats_baseline(meta)
+    # Colour is a claim: green/red only if the model has been shown to beat the baseline.
+    col = (GREEN if up else RED) if ok else GREY
     band = vol20 * np.sqrt(h)
     lo, hi = price * (1 - band), price * (1 + band)
-    ok = beats_baseline(meta)
-    verdict = (f"<span style='color:{GREEN}'>beats baseline (p={wf['mcnemar_vs_baseline']['p_value']:.3f})</span>"
+    verdict = (f"<span style='color:{GREEN}'>beats baseline ({p_text(wf['paired_vs_baseline']['p_value'])})</span>"
                if ok else
                f"<span style='color:{AMBER}'>NOT shown to beat the baseline</span>")
-    st.markdown(f"""<div class='card' style='border:2px solid {col};'>
+    st.markdown(f"""<div class='card' style='border:1px solid {col};'>
       <p class='muted' style='margin:0;text-transform:uppercase;'>{meta['label']}</p>
-      <h2 style='color:{col};margin:6px 0;'>{'↑' if up else '↓'} leans {pred['direction']}</h2>
+      <h2 style='color:{col if ok else "#e6edf3"};margin:6px 0;'>Leans {pred['direction']}</h2>
       <p style='color:#fff;margin:0;font-size:15px;'>Probability of UP: <b>{pred['p_up']*100:.1f}%</b></p>
       <p class='muted' style='margin:8px 0 0;'>Typical range (±1 σ, 68%): PKR {lo:,.2f} – {hi:,.2f}<br>
       In testing, the real price fell inside this range {meta['range_coverage']['observed']*100:.0f}% of the time.</p>
@@ -293,16 +307,20 @@ def tab_evaluation(arts: dict) -> None:
                 "estimate of how the model would have done in real time.")
     for h, a in arts.items():
         wf = a["meta"]["walk_forward"]
-        mc = wf["mcnemar_vs_baseline"]
+        pv = wf["paired_vs_baseline"]
         st.markdown(f"#### {a['meta']['label']}")
         c = st.columns(4)
         c[0].metric("Model accuracy", f"{wf['accuracy']*100:.1f}%",
-                    f"95% CI {wf['acc_ci'][0]*100:.1f}–{wf['acc_ci'][1]*100:.1f}", delta_color="off")
+                    f"95% CI {wf['acc_ci'][0]*100:.1f}–{wf['acc_ci'][1]*100:.1f}", delta_color="off", delta_arrow="off")
         c[1].metric("Best baseline", f"{wf['baseline_accuracy']*100:.1f}%", wf["best_baseline"],
-                    delta_color="off")
+                    delta_color="off", delta_arrow="off")
         c[2].metric("Balanced accuracy", f"{wf['balanced_accuracy']*100:.1f}%")
-        c[3].metric("McNemar p-value", f"{mc['p_value']:.3f}",
-                    "significant" if mc["p_value"] < config.ALPHA else "not significant", delta_color="off")
+        c[3].metric("Model minus baseline", f"{pv['diff']*100:+.1f} points",
+                    f"95% CI {pv['ci'][0]*100:+.1f} to {pv['ci'][1]*100:+.1f}", delta_color="off", delta_arrow="off")
+        sig = "significant" if pv["p_value"] < config.ALPHA else "not statistically significant"
+        ch = wf["paired_vs_chance"]
+        st.caption(f"Against the best baseline the difference is {sig} ({p_text(pv['p_value'])}). "
+                   f"Against a coin flip the model is {ch['diff']*100:+.1f} points ({p_text(ch['p_value'])}).")
         path = config.REPORT_DIR / f"overall_h{h}.csv"
         if path.exists():
             t = pd.read_csv(path)
@@ -321,8 +339,11 @@ def tab_monitoring(arts: dict, ticker: str, feats: pd.DataFrame) -> None:
                 "model version. After the horizon passes, it is checked against the real price.")
     if st.button("Check logged predictions against real prices"):
         log = monitoring.read_log()
-        prices = {t: get_prices(t, 120) for t in log["ticker"].dropna().unique()}
-        monitoring.resolve_log(prices)
+        prices = {t: get_prices(t)[0] for t in log["ticker"].dropna().unique()}
+        try:
+            monitoring.resolve_log(prices)
+        except OSError:
+            st.warning("The log file is open in another program. Close it and try again.")
     log = monitoring.read_log()
     if log.empty:
         st.write("No predictions logged yet.")
@@ -334,7 +355,7 @@ def tab_monitoring(arts: dict, ticker: str, feats: pd.DataFrame) -> None:
         if len(done):
             c[2].metric("Live accuracy", f"{done['correct'].astype(float).mean()*100:.1f}%",
                         f"n={len(done)}; too few to judge" if len(done) < 100 else f"n={len(done)}",
-                        delta_color="off")
+                        delta_color="off", delta_arrow="off")
         st.dataframe(log.sort_values("logged_utc", ascending=False), hide_index=True, width="stretch")
 
     st.markdown("**Data drift** for this stock (last 60 trading days vs training data). "
@@ -343,6 +364,30 @@ def tab_monitoring(arts: dict, ticker: str, feats: pd.DataFrame) -> None:
     recent = feats[config.FEATURES].dropna().tail(60)
     st.dataframe(monitoring.drift_table(arts[h0]["meta"]["drift_edges"], recent)
                  .style.format({"psi": "{:.3f}"}), hide_index=True, width="stretch")
+
+
+def tab_practice() -> None:
+    """How each idea taught in the course shows up in this project."""
+    st.markdown("**The six-step data science process** (Lecture 1): the responsibility at each step, "
+                "what this project does about it, and the file that proves it.")
+    st.dataframe(pd.DataFrame([
+        ("1. Collection", "Legal, ethical, private", "Public prices only; no personal data; download hashed", "docs/DATA_PROTOCOL.md"),
+        ("2. Cleaning", "Transparent, no manipulation", "Six written rules; every removed row counted", "reports/cleaning_log.csv"),
+        ("3. Exploration", "Avoid confirmation bias", "Null hypotheses tested; negative results reported", "reports/robust.json"),
+        ("4. Modelling", "Appropriate and explainable", "Simple models; tested only on later, unseen days", "psx_insight/evaluation.py"),
+        ("5. Deployment", "Monitored and accountable", "Every prediction logged; drift check; rollback plan", "docs/MONITORING_PLAN.md"),
+        ("6. Storytelling", "Clear, never deceptive", "Accuracy and baseline beside every prediction", "This dashboard"),
+    ], columns=["Step", "Responsibility", "What was done", "Evidence"]), hide_index=True, width="stretch")
+    st.markdown("**The four areas of professional responsibility**")
+    st.dataframe(pd.DataFrame([
+        ("Confidentiality", "No private or client data is used; the prediction log stays on this computer"),
+        ("Competence", "Only methods the author can explain; an unexplained deep-learning model was dropped"),
+        ("Intellectual property", "Open-source libraries listed; sources cited; price data not republished; MIT licence"),
+        ("Computer misuse", "Public endpoints, slow request rate, no bypassing of logins or limits"),
+    ], columns=["Area", "How it is met"]), hide_index=True, width="stretch")
+    st.markdown("**An ethical dilemma, and the decision.** The first version showed large BUY and SELL arrows. "
+                "They looked impressive, but the models had not been shown to beat a simple rule, so they could "
+                "have cost someone money. They were removed. *Who is affected?* came before *does it look good?*")
 
 
 def tab_about(arts: dict) -> None:
@@ -409,6 +454,17 @@ def main() -> None:
             You will see the model's probability that the price rises over the next trading day and
             over the next 7 trading days, <b>next to its tested accuracy and a simple baseline</b>,
             with the reasons behind it.</p></div>""", unsafe_allow_html=True)
+        st.markdown("#### What this project found")
+        for h, a in arts.items():
+            wf = a["meta"]["walk_forward"]
+            c = st.columns(4)
+            c[0].metric(a["meta"]["label"], f"{wf['accuracy']*100:.1f}%", "model accuracy", delta_color="off", delta_arrow="off")
+            c[1].metric("Best simple rule", f"{wf['baseline_accuracy']*100:.1f}%", wf["best_baseline"], delta_color="off", delta_arrow="off")
+            c[2].metric("Difference", f"{wf['paired_vs_baseline']['diff']*100:+.1f} points",
+                        p_text(wf["paired_vs_baseline"]["p_value"]), delta_color="off", delta_arrow="off")
+            c[3].metric("Test predictions", f"{wf['test_rows']:,}", "never seen in training", delta_color="off", delta_arrow="off")
+        st.caption("Neither model reliably beats a one-line rule. Reporting that plainly, with the evidence, "
+                   "is the point of the project.")
         return
     if go_btn:
         st.session_state["ticker"] = ticker
@@ -416,7 +472,7 @@ def main() -> None:
     name = ticker.replace(".KA", "")
 
     with st.spinner(f"Downloading and analysing {name}…"):
-        prices = get_prices(ticker)
+        prices, is_live = get_prices(ticker)
     if prices.empty or len(prices) < 80:
         st.error(f"Not enough data for {ticker}. Check the ticker (PSX tickers end in .KA).")
         return
@@ -430,14 +486,20 @@ def main() -> None:
                    "do not apply to it.")
 
     results = {h: predict(a, feats) for h, a in arts.items()}
-    for h, r in results.items():
-        monitoring.log_prediction(ticker, h, feats.index[-1], last["Close"], r["p_up"],
-                                  arts[h]["meta"]["model_version"])
+    try:
+        for h, r in results.items():
+            monitoring.log_prediction(ticker, h, feats.index[-1], last["Close"], r["p_up"],
+                                      arts[h]["meta"]["model_version"])
+    except OSError:   # e.g. the CSV is open in Excel: warn, do not crash
+        st.warning("This prediction could not be logged (is logs/prediction_log.csv open in Excel?).")
+    if not is_live:
+        st.warning(f"**Offline mode.** Live prices could not be reached, so saved data up to "
+                   f"{feats.index[-1]:%d %b %Y} is shown.")
 
     price, prev = float(last["Close"]), float(feats["Close"].iloc[-2])
     chg = price / prev - 1
     st.markdown(f"<p class='muted' style='margin:0'>{name} · data up to "
-                f"{feats.index[-1]:%d %b %Y} · fetched {date.today():%d %b %Y}</p>"
+                f"{feats.index[-1]:%d %b %Y} · {'live, ' + format(date.today(), '%d %b %Y') if is_live else 'saved copy'}</p>"
                 f"<h2 style='color:#fff;margin:2px 0 12px;'>PKR {price:,.2f} "
                 f"<span style='font-size:16px;color:{GREEN if chg >= 0 else RED}'>"
                 f"{'▲' if chg >= 0 else '▼'} {abs(chg)*100:.2f}%</span></h2>", unsafe_allow_html=True)
@@ -451,8 +513,8 @@ def main() -> None:
                    "rule in testing. Treat its direction as an experiment, not a signal.")
     st.markdown("---")
 
-    tabs = st.tabs(["🧠 Why", "📊 Price chart", "📉 Indicators", "📋 Indicator readings",
-                    "🔍 Patterns", "🧪 Model evaluation", "🛰️ Monitoring", "ℹ️ About & ethics"])
+    tabs = st.tabs(["🧠 Why", "📊 Price chart", "📉 Indicators", "🔍 Patterns",
+                    "🧪 Model evaluation", "🛰️ Monitoring", "🎓 Professional practice", "ℹ️ About"])
     view = feats.tail(chart_days)
     with tabs[0]:
         tab_why(results, arts, last)
@@ -460,14 +522,15 @@ def main() -> None:
         st.plotly_chart(price_chart(view, name), width="stretch")
     with tabs[2]:
         st.plotly_chart(indicator_chart(view), width="stretch")
-    with tabs[3]:
         tab_signals(last)
-    with tabs[4]:
+    with tabs[3]:
         tab_patterns(feats, name)
-    with tabs[5]:
+    with tabs[4]:
         tab_evaluation(arts)
-    with tabs[6]:
+    with tabs[5]:
         tab_monitoring(arts, ticker, feats)
+    with tabs[6]:
+        tab_practice()
     with tabs[7]:
         tab_about(arts)
 

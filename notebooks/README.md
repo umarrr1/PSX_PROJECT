@@ -9,8 +9,8 @@ from `scripts/run_pipeline.py`, which fixes the problems found in the audit belo
 | `01_data_collection` | Download OGDC data | Single stock only |
 | `04_indicators` | Technical indicators | Some features depended on price level |
 | `05_feature_engineering` | Train/val/test arrays | Target was 5 days ahead, while the app described it differently |
-| `06_lstm_model` | LSTM | Samples were shuffled before splitting: data leakage |
-| `07_random_forest` | Random Forest | Threshold chosen on test results |
+| `06_lstm_model` | LSTM | Threshold chosen on test results (the train/test split itself was correct) |
+| `07_random_forest` | Random Forest | Uses the threshold from notebook 06 |
 | `08_ensemble` | Ensemble | Threshold chosen on test results (0.45) |
 | `09_continuous_learning` | Prediction log | Log never resolved outcomes; replaced by `psx_insight/monitoring.py` |
 

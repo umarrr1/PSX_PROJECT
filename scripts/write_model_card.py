@@ -23,7 +23,7 @@ def p_eq(p):
 
 
 def verdict(wf):
-    p = wf["mcnemar_vs_baseline"]["p_value"]
+    p = wf["paired_vs_baseline"]["p_value"]
     if wf["accuracy"] > wf["baseline_accuracy"] and p < config.ALPHA:
         return f"better than the baseline ({p_eq(p)})"
     if wf["accuracy"] < wf["baseline_accuracy"] and p < config.ALPHA:
@@ -79,7 +79,7 @@ daily adjusted prices from Yahoo Finance, {m0['train_period'][0]} to {m0['train_
 
 Retrained quarterly on past data only (purge gap = h days), tested on the next quarter,
 {m0['walk_forward']['test_period'][0]} to {m0['walk_forward']['test_period'][1]}.
-95% confidence intervals from a block bootstrap over dates. McNemar's exact test vs the
+95% confidence intervals and p-values from a block bootstrap over dates, against the
 best of three baselines (majority class, persistence, always UP).
 
 | Horizon | Accuracy (95% CI) | Balanced acc. | Brier | Best baseline | Verdict | ±1σ range coverage (nominal 68.3%) |

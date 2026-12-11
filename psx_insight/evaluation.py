@@ -8,9 +8,10 @@ Rules followed (pre-registered in the proposal, see docs/DECISION_LOG.md):
   of a training row would contain prices from the test block.
 * The decision threshold is fixed at 0.5. It is not tuned on test data.
 * Every model is compared with three simple baselines.
-* Uncertainty is reported with block-bootstrap confidence intervals, and
-  model-vs-baseline differences are tested with McNemar's exact test,
-  corrected for testing many stocks (Benjamini-Hochberg).
+* Model-vs-baseline differences are tested with a PAIRED BLOCK BOOTSTRAP over
+  dates, corrected for testing many stocks (Benjamini-Hochberg). McNemar's
+  test is also computed, but only for comparison: it assumes independent rows
+  and so overstates significance here (see docs/DECISION_LOG.md, no. 16).
 """
 
 from __future__ import annotations
@@ -132,6 +133,31 @@ def block_bootstrap_ci(preds: pd.DataFrame, correct_col: str, n_boot: int = conf
     return (float(np.quantile(est, alpha / 2)), float(np.quantile(est, 1 - alpha / 2)))
 
 
+def paired_block_test(preds: pd.DataFrame, value_col: str, block: int = 60, n_boot: int = 2000,
+                      seed: int = config.RANDOM_SEED) -> dict:
+    """Is the mean of `value_col` (e.g. model right minus baseline right) zero?
+
+    Resamples circular blocks of consecutive DATES, keeping all stocks of a
+    date together. This respects both kinds of dependence in the data: stocks
+    that move together on one day, and 7-day labels that overlap.
+    `block` = 60 trading days is far longer than any label overlap.
+    The p-value is two-sided and cannot be smaller than 1 / n_boot.
+    """
+    g = preds.groupby("Date")[value_col].agg(["sum", "count"])
+    s, c = g["sum"].to_numpy(float), g["count"].to_numpy(float)
+    n = len(s)
+    rng = np.random.default_rng(seed)
+    k = int(np.ceil(n / block))
+    est = np.empty(n_boot)
+    for b in range(n_boot):
+        idx = ((rng.integers(0, n, k)[:, None] + np.arange(block)) % n).ravel()[:n]
+        est[b] = s[idx].sum() / c[idx].sum()
+    p = 2 * min((est <= 0).mean(), (est >= 0).mean())
+    return {"diff": float(s.sum() / c.sum()),
+            "ci": [float(np.quantile(est, .025)), float(np.quantile(est, .975))],
+            "p_value": float(min(max(p, 1 / n_boot), 1.0)), "block_days": block}
+
+
 def mcnemar_exact(correct_a: np.ndarray, correct_b: np.ndarray) -> dict:
     """McNemar's exact test: do models A and B have the same error rate?
 
@@ -190,19 +216,27 @@ def best_baseline(preds: pd.DataFrame) -> str:
 
 def group_table(preds: pd.DataFrame, by: str) -> pd.DataFrame:
     """Model vs best baseline inside each group (ticker, sector or year),
-    with McNemar p-values corrected by Benjamini-Hochberg."""
+    with paired-block-bootstrap p-values corrected by Benjamini-Hochberg."""
     p = add_correct_columns(preds)
     base = best_baseline(preds)
     rows = []
     for key, g in p.groupby(by):
         lo, hi = block_bootstrap_ci(g, "ok_model", n_boot=400)
-        test = mcnemar_exact(g["ok_model"], g[f"ok_{base}"])
+        g = g.assign(gain=g["ok_model"] - g[f"ok_{base}"])
+        test = paired_block_test(g, "gain")
         rows.append({by: key, "n": len(g), "model_acc": g["ok_model"].mean(),
                      "ci_low": lo, "ci_high": hi, "baseline": base,
                      "baseline_acc": g[f"ok_{base}"].mean(),
                      "balanced_acc": balanced_accuracy_score(g["y"], g["pred_model"]),
                      "up_rate": g["y"].mean(), "p_value": test["p_value"]})
     t = pd.DataFrame(rows)
+    if by == "year":
+        # One year is only about four independent 60-day blocks: too few for a
+        # valid p-value, so years are described but not tested.
+        t["p_value"] = np.nan
+        t["p_adj_bh"] = np.nan
+        t["beats_baseline"] = False
+        return t
     t["p_adj_bh"] = benjamini_hochberg(t["p_value"])
     t["beats_baseline"] = (t["model_acc"] > t["baseline_acc"]) & (t["p_adj_bh"] < config.ALPHA)
     return t

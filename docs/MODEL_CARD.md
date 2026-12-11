@@ -30,16 +30,16 @@ daily adjusted prices from Yahoo Finance, 2010-05-18 to 2026-12-03,
 
 Retrained quarterly on past data only (purge gap = h days), tested on the next quarter,
 2013-06-05 to 2026-12-03.
-95% confidence intervals from a block bootstrap over dates. McNemar's exact test vs the
+95% confidence intervals and p-values from a block bootstrap over dates, against the
 best of three baselines (majority class, persistence, always UP).
 
 | Horizon | Accuracy (95% CI) | Balanced acc. | Brier | Best baseline | Verdict | ±1σ range coverage (nominal 68.3%) |
 | --- | --- | --- | --- | --- | --- | --- |
-| Next trading day | 52.0% (51.3%–52.6%) | 52.0% | 0.2496 | persistence: 52.3% | no significant difference from the baseline (p = 0.206) | 71.7% |
-| 7 trading days | 50.0% (48.8%–51.0%) | 50.1% | 0.2515 | majority: 51.5% | significantly WORSE than the baseline (p < 0.001) | 67.1% |
+| Next trading day | 52.0% (51.3%–52.6%) | 52.0% | 0.2496 | persistence: 52.3% | no significant difference from the baseline (p = 0.362) | 71.7% |
+| 7 trading days | 50.0% (48.8%–51.0%) | 50.1% | 0.2515 | majority: 51.5% | no significant difference from the baseline (p = 0.289) | 67.1% |
 
 * Next trading day: significantly better than baseline for MEBL.KA; significantly worse for no stock (Benjamini-Hochberg adjusted, alpha 0.05).
-* 7 trading days: significantly better than baseline for no stock; significantly worse for FFC.KA, MEBL.KA, SYS.KA (Benjamini-Hochberg adjusted, alpha 0.05).
+* 7 trading days: significantly better than baseline for no stock; significantly worse for no stock (Benjamini-Hochberg adjusted, alpha 0.05).
 
 ## Ethical considerations and risks
 
