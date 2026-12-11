@@ -18,6 +18,7 @@ by scripts/run_pipeline.py; this file only loads and displays them.
 from __future__ import annotations
 
 import json
+import time
 from datetime import date
 
 import joblib
@@ -27,6 +28,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
+import dashboard_pages as pages
 from psx_insight import config, data, explain, monitoring
 from psx_insight.features import add_indicators
 from psx_insight.patterns import detect_patterns, get_pattern_summary
@@ -44,7 +46,7 @@ st.markdown("""
 [data-testid="stMetric"]{background-color:#161b22;border:1px solid #30363d;border-radius:12px;padding:12px;}
 .stTabs [data-baseweb="tab-list"]{background-color:#161b22;border-radius:8px;padding:4px;}
 .stTabs [aria-selected="true"]{background-color:#1f6feb;color:#ffffff;}
-.stButton button{background:linear-gradient(135deg,#1f6feb,#388bfd);color:white;border:none;
+.stButton button,.stDownloadButton button{background:linear-gradient(135deg,#1f6feb,#388bfd);color:white;border:none;
   border-radius:8px;font-weight:600;}
 .card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:18px;}
 .muted{color:#8b949e;font-size:12px;}
@@ -74,9 +76,30 @@ def _live_prices(ticker: str, days: int) -> pd.DataFrame:
     return df
 
 
+@st.cache_resource
+def _source_status() -> dict:
+    """Remembers until when the live source should be left alone."""
+    return {"retry_at": 0.0}
+
+
 def get_prices(ticker: str, days: int = 600) -> tuple[pd.DataFrame, bool]:
-    """(prices, is_live): live data, or the saved copy when offline."""
-    return data.load_recent(ticker, days, fetch=_live_prices)
+    """(prices, is_live): live data, or the saved copy when offline.
+
+    After one failure for a known stock the source is not contacted again for
+    five minutes, so a page with 12 stocks does not wait for 12 time-outs.
+    """
+    status = _source_status()
+
+    def fetch(t: str, d: int) -> pd.DataFrame:
+        if t in config.STOCKS and time.time() < status["retry_at"]:
+            raise ConnectionError("source failed recently")
+        try:
+            return _live_prices(t, d)
+        except Exception:
+            if t in config.STOCKS:
+                status["retry_at"] = time.time() + 300
+            raise
+    return data.load_recent(ticker, days, fetch=fetch)
 
 
 def p_text(p: float) -> str:
@@ -372,7 +395,7 @@ def tab_practice() -> None:
                 "what this project does about it, and the file that proves it.")
     st.dataframe(pd.DataFrame([
         ("1. Collection", "Legal, ethical, private", "Public prices only; no personal data; download hashed", "docs/DATA_PROTOCOL.md"),
-        ("2. Cleaning", "Transparent, no manipulation", "Six written rules; every removed row counted", "reports/cleaning_log.csv"),
+        ("2. Cleaning", "Transparent, no manipulation", "Seven written rules; every change counted", "reports/cleaning_log.csv"),
         ("3. Exploration", "Avoid confirmation bias", "Null hypotheses tested; negative results reported", "reports/robust.json"),
         ("4. Modelling", "Appropriate and explainable", "Simple models; tested only on later, unseen days", "psx_insight/evaluation.py"),
         ("5. Deployment", "Monitored and accountable", "Every prediction logged; drift check; rollback plan", "docs/MONITORING_PLAN.md"),
@@ -432,7 +455,27 @@ def main() -> None:
         st.stop()
     meta0 = next(iter(arts.values()))["meta"]
 
+    st.session_state["acc7"] = f"{arts[7]['meta']['walk_forward']['accuracy']*100:.1f}%" if 7 in arts else "-"
     with st.sidebar:
+        page = st.radio("Go to", ["🔎 Stock analysis", "🌐 Market overview", "⚖️ Compare and risk",
+                                  "💸 Backtest", "🎮 Can you beat it?", "📚 Learn"])
+    if page != "🔎 Stock analysis":
+        with st.sidebar:
+            st.warning("Educational project. Not financial advice.")
+        if page == "🌐 Market overview":
+            pages.page_overview(get_prices, arts)
+        elif page == "⚖️ Compare and risk":
+            pages.page_compare(get_prices)
+        elif page == "💸 Backtest":
+            pages.page_backtest()
+        elif page == "🎮 Can you beat it?":
+            pages.page_game(get_prices)
+        else:
+            pages.page_learn()
+        return
+
+    with st.sidebar:
+        st.markdown("---")
         st.markdown("### Stock")
         labels = {f"{t.replace('.KA', '')} — {n}": t for t, (n, _) in config.STOCKS.items()}
         choice = st.selectbox("Select stock", list(labels))
@@ -511,6 +554,11 @@ def main() -> None:
     if not all(beats_baseline(a["meta"]) for a in arts.values()):
         st.caption("A horizon marked 'NOT shown to beat the baseline' did no better than a simple "
                    "rule in testing. Treat its direction as an experiment, not a signal.")
+    c1, c2, _ = st.columns([1, 1, 2])
+    c1.download_button("Download report (PDF)", pages.pdf_report(name, feats, results, arts),
+                       f"{name}_report.pdf", "application/pdf", width="stretch")
+    c2.download_button("Download data (CSV)", feats.tail(chart_days).to_csv().encode(),
+                       f"{name}_data.csv", "text/csv", width="stretch")
     st.markdown("---")
 
     tabs = st.tabs(["🧠 Why", "📊 Price chart", "📉 Indicators", "🔍 Patterns",

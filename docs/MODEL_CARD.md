@@ -5,7 +5,7 @@ Format follows Mitchell et al., "Model Cards for Model Reporting" (FAT* 2019).
 
 ## Model details
 
-* **Version:** `2.0.0+data20261204` (trained 2026-12-07T18:55:48+00:00)
+* **Version:** `2.2.0+data20261204` (trained 2026-12-11T14:39:35+00:00)
 * **Type:** weighted soft-voting ensemble: Logistic Regression (20%),
   Random Forest (40%), Histogram Gradient Boosting
   (40%); scikit-learn; class-balanced; decision threshold 0.5.
@@ -35,8 +35,8 @@ best of three baselines (majority class, persistence, always UP).
 
 | Horizon | Accuracy (95% CI) | Balanced acc. | Brier | Best baseline | Verdict | ±1σ range coverage (nominal 68.3%) |
 | --- | --- | --- | --- | --- | --- | --- |
-| Next trading day | 52.0% (51.3%–52.6%) | 52.0% | 0.2496 | persistence: 52.3% | no significant difference from the baseline (p = 0.362) | 71.7% |
-| 7 trading days | 50.0% (48.8%–51.0%) | 50.1% | 0.2515 | majority: 51.5% | no significant difference from the baseline (p = 0.289) | 67.1% |
+| Next trading day | 51.8% (51.2%–52.5%) | 51.9% | 0.2496 | persistence: 52.3% | no significant difference from the baseline (p = 0.216) | 71.6% |
+| 7 trading days | 49.8% (48.6%–50.7%) | 49.9% | 0.2515 | majority: 51.6% | no significant difference from the baseline (p = 0.199) | 67.0% |
 
 * Next trading day: significantly better than baseline for MEBL.KA; significantly worse for no stock (Benjamini-Hochberg adjusted, alpha 0.05).
 * 7 trading days: significantly better than baseline for no stock; significantly worse for no stock (Benjamini-Hochberg adjusted, alpha 0.05).

@@ -15,4 +15,5 @@ Updated 2026-12-11. Likelihood and impact: Low / Medium / High.
 | 9 | Concept drift after deployment | High | Medium | PSI drift table; audit log; quarterly retraining (`docs/MONITORING_PLAN.md`) | Monitoring in place |
 | 11 | No internet during the live demonstration | Medium | High | Dashboard falls back to saved data and says so; PDF copies of the slides | Mitigated, tested |
 | 12 | Wrong statistical test overstates a result | Medium | High | Dependence-aware block bootstrap; tested for false positives | **Happened** (McNemar, 7 days); fixed (Decision 16) |
+| 13 | Data source records share splits wrongly | High | High | Split repair rule; unit tests | **Happened**; repaired (Decision 20) |
 | 10 | Deadline pressure (27 Dec 2026) | Medium | High | Reproducible pipeline; report figures generated automatically | Open |

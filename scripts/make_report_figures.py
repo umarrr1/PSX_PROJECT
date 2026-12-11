@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 matplotlib.use("Agg")
+import matplotlib.dates  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -156,6 +157,21 @@ ax.text(1.525, len(steps) * 0.45 + 0.03, "Professional responsibility", ha="cent
 ax.text(2.815, len(steps) * 0.45 + 0.03, "Evidence in repository", ha="center", fontsize=6.5,
         style="italic")
 save(fig, "fig_process.png")
+
+# Backtest: growth of 100 without and with trading costs
+from psx_insight import analytics  # noqa: E402
+d = pd.read_csv(analytics.BACKTEST_PATH, index_col="Date", parse_dates=True)
+fig, axes = plt.subplots(1, 2, figsize=(3.4, 1.9), sharey=True)
+for ax, c in zip(axes, (0, 0.0015)):
+    for n, lab, col in [("model", "Ensemble", BLUE), ("persistence", "Persistence", GOLD), ("buy_hold", "Buy and hold", GREY)]:
+        ax.plot(d.index, 100 * (1 + analytics.net_returns(d, n, c)).cumprod(), color=col, lw=1, label=lab)
+    ax.set_yscale("log")
+    ax.set_title("Free trading" if c == 0 else f"Cost {c:.2%} per trade")
+    ax.xaxis.set_major_locator(matplotlib.dates.YearLocator(4))
+    ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%Y"))
+axes[0].set_ylabel("Growth of 100 (log scale)")
+axes[0].legend(frameon=False, loc="upper left")
+save(fig, "fig_backtest.png")
 
 print("Figures written to", OUT)
 print(json.dumps({f.name: f.stat().st_size for f in OUT.glob("*.png")}, indent=1))

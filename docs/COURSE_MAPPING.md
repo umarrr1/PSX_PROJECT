@@ -5,7 +5,7 @@ Every row points to something that can be opened and checked.
 | Course topic | In this project | Evidence |
 | --- | --- | --- |
 | **Six steps:** collection | Public prices, no personal data, each download hashed | `docs/DATA_PROTOCOL.md` |
-| cleaning | Six written rules, removed rows counted, outliers kept | `reports/cleaning_log.csv` |
+| cleaning | Seven written rules, removed rows counted, outliers kept | `reports/cleaning_log.csv` |
 | exploration | Null hypotheses tested, negative results reported | `reports/robust.json` |
 | modelling | Explainable models, tested on later unseen days | `psx_insight/evaluation.py` |
 | deployment | Prediction log, drift check, rollback plan | `docs/MONITORING_PLAN.md` |
@@ -19,9 +19,10 @@ Every row points to something that can be opened and checked.
 | competence | Unexplained LSTM dropped | Decision 2 |
 | intellectual property | 27 cited sources, open-source licences | Final report |
 | computer misuse | No bypassing of logins or limits | `docs/DATA_PROTOCOL.md` |
-| **Software process:** specification | Proposal and four research questions | Final report, section I |
+| **Software process:** specification | Requirements specification, four research questions | `docs/SRS.md` |
+| design | Architecture, data flow and sequence diagrams | `docs/DESIGN.md` |
 | development | Package and pipeline | `scripts/run_pipeline.py` |
-| validation | 15 unit tests, walk-forward testing | `tests/test_core.py` |
+| validation | 20 unit tests, system tests, walk-forward testing | `docs/TEST_REPORT.md` |
 | evolution | Monitoring and retraining plan | `docs/MONITORING_PLAN.md` |
 | **Software is** programs + configuration + system docs + user docs | All four supplied | `app.py`, `config.py`, `docs/`, `docs/USER_GUIDE.md` |
 | **Good software:** maintainability | One settings file, commented modules | `psx_insight/config.py` |

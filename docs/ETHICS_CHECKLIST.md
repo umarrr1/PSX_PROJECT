@@ -8,7 +8,7 @@ Each line points to evidence that can be inspected.
 | Step | Responsibility | How it is met | Evidence |
 | --- | --- | --- | --- |
 | 1. Collection | Legal, ethical, consent, privacy | Public market data only; no personal data, so no consent is needed; provider terms respected (no redistribution) | `docs/DATA_PROTOCOL.md`, `.gitignore` |
-| 2. Cleaning | Transparency, no manipulation | Six written rules; every removed row counted; extreme moves flagged, not deleted | `reports/cleaning_log.csv` |
+| 2. Cleaning | Transparency, no manipulation | Seven written rules; every removed row counted; extreme moves flagged, not deleted | `reports/cleaning_log.csv` |
 | 3. Exploration | Avoid confirmation bias | Null hypotheses tested (RQ1-RQ4); all results reported, including failures | Final report, `reports/` |
 | 4. Modelling | Appropriate, explainable, properly evaluated, not overfitted | Simple models; walk-forward with purge; fixed threshold; leakage experiment | `psx_insight/evaluation.py`, `reports/leakage_h*.csv` |
 | 5. Deployment | Monitoring, accountability | Versioned models; audit log of every prediction; outcome checking; PSI drift table | `logs/prediction_log.csv`, `docs/MONITORING_PLAN.md` |

@@ -1,4 +1,4 @@
 setup,accuracy
-Random 80/20 split (leaky),0.5338472911606295
-Walk-forward + threshold tuned on test (leaky),0.5157792440284384
-"Walk-forward, fixed threshold (correct)",0.4998977034422792
+Random 80/20 split (leaky),0.5380716020699123
+Walk-forward + threshold tuned on test (leaky),0.5162651526776124
+"Walk-forward, fixed threshold (correct)",0.49772390159071145

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.2.0 (2026-12-11): semester project edition
+
+### Added
+* Pages: market overview, compare and risk, backtest with trading costs, guessing game, quiz and glossary.
+* PDF and CSV download.
+* Requirements specification, design document with diagrams, test report.
+
+### Fixed
+* Share-split errors in the source data (15 in four stocks). All results recomputed: 51.8% and 49.8%.
+* After one failed download the app waits five minutes before trying again, so pages stay fast offline.
+
 ## 2.1.0 (2026-12-11): pre-presentation review
 
 ### Corrected

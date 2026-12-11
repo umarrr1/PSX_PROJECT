@@ -1,0 +1,50 @@
+# Test Report
+
+Version 2.2.0, tested 11 December 2026 on Windows 11, Python 3.11. Automated tests also run on GitHub after every push.
+
+## 1. Automated unit tests: 20 of 20 passed
+
+Run: `python -m unittest discover -s tests -v`
+
+| Area | What is proved |
+| --- | --- |
+| Features | Changing future prices never changes past inputs (no look-ahead) |
+| Cleaning | Each rule removes what it should; split errors are repaired; real moves are not |
+| Validation | Training data always ends before the test period, with a gap |
+| Statistics | The main test rarely raises a false alarm, and detects a real difference |
+| Analytics | Backtest results match answers worked out by hand |
+| Offline use | Saved prices are used, and labelled as saved |
+| Model, explanation, log | Probabilities are valid; each prediction is logged once |
+
+## 2. System tests
+
+Run by driving the real app automatically, with the internet source unavailable.
+
+| Requirement | Test | Result |
+| --- | --- | --- |
+| FR3, FR4, FR5 | Analyse each of the 12 stocks | Pass |
+| FR6 | Open the market overview | Pass |
+| FR7 | Compare one (refused), four and six stocks | Pass |
+| FR8 | Backtest at 0% and 0.5% cost, and for one year only | Pass |
+| FR9 | Play 10 rounds of the game | Pass |
+| FR10 | Submit the quiz | Pass |
+| FR11 | Create the PDF report for all 12 stocks | Pass |
+| FR13, NFR1 | All of the above while offline | Pass |
+| NFR1 | Enter a ticker that does not exist | Pass: clear message |
+
+## 3. Validation of the model
+
+Walk-forward testing on 39,174 next-day and 39,102 seven-day predictions. Results are in the final report; they are **not** favourable to the model, and are reported in full.
+
+## 4. Defects found and fixed
+
+| Defect | Found by | Fix |
+| --- | --- | --- |
+| Impossible price jumps around share splits | Backtest | Repair rule, with two tests |
+| Wrong statistical test | Review | Block bootstrap, with two tests |
+| Percent and fraction mixed in the first version | Audit | One format |
+| Offline pages waited for 12 time-outs | Review | Five-minute pause after a failure |
+
+## 5. Not tested
+
+Live prices on 11 December (the source refused connections), many users at once, and phones.

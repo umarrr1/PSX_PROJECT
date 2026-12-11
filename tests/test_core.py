@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from psx_insight import config, data, evaluation, explain, monitoring, patterns  # noqa: E402
+from psx_insight import analytics, config, data, evaluation, explain, monitoring, patterns  # noqa: E402
 from psx_insight.features import add_indicators, add_target  # noqa: E402
 from psx_insight.models import Ensemble  # noqa: E402
 
@@ -76,6 +76,25 @@ class TestCleaning(unittest.TestCase):
         self.assertEqual(steps["5. impossible prices"], 1)
         self.assertEqual(len(clean), 27)
         self.assertTrue(clean.index.is_monotonic_increasing)
+
+
+    def test_split_errors_are_repaired(self):
+        """A 5-for-1 split, recorded inconsistently, must not look like a crash."""
+        good = synthetic_prices(60)
+        bad = good.copy()
+        cols = ["Open", "High", "Low", "Close"]
+        bad.iloc[:30, :4] *= 5               # before the split: old prices
+        bad.iloc[10:13, :4] /= 5             # three days wrongly on the new basis
+        fixed, n = data.repair_splits(bad)
+        self.assertEqual(n, 3)
+        pd.testing.assert_frame_equal(fixed[cols], good[cols])
+
+    def test_real_moves_are_not_repaired(self):
+        good = synthetic_prices(60)
+        good.iloc[30:, :4] *= 0.86           # a genuine 14% fall
+        fixed, n = data.repair_splits(good)
+        self.assertEqual(n, 0)
+        pd.testing.assert_frame_equal(fixed, good)
 
 
 class TestValidation(unittest.TestCase):
@@ -144,6 +163,38 @@ class TestOfflineFallback(unittest.TestCase):
                 self.assertTrue(missing.empty)
             finally:
                 config.CLEAN_DIR = old
+
+
+class TestAnalytics(unittest.TestCase):
+    """Risk and backtest figures, checked against answers worked out by hand."""
+
+    def test_backtest_costs_by_hand(self):
+        preds = pd.DataFrame({"Date": pd.bdate_range("2020-01-01", periods=3), "ticker": "A",
+                              "fwd_ret": [0.10, -0.05, 0.02],
+                              "pred_model": [1, 0, 1], "pred_persistence": [0, 0, 0]})
+        d = analytics.backtest_daily(preds)
+        # bought day 1, sold day 2, bought day 3: three trades at 1% each
+        np.testing.assert_allclose(analytics.net_returns(d, "model", 0.01), [0.09, -0.01, 0.01])
+        # buy and hold pays once
+        np.testing.assert_allclose(analytics.net_returns(d, "buy_hold", 0.01), [0.09, -0.05, 0.02])
+        # never invested: never earns, never pays
+        np.testing.assert_allclose(analytics.net_returns(d, "persistence", 0.01), [0, 0, 0])
+
+    def test_higher_cost_never_helps(self):
+        rng = np.random.default_rng(1)
+        dates = np.repeat(pd.bdate_range("2020-01-01", periods=200), 2)
+        preds = pd.DataFrame({"Date": dates, "ticker": ["A", "B"] * 200,
+                              "fwd_ret": rng.normal(0, .02, 400), "pred_model": rng.integers(0, 2, 400),
+                              "pred_persistence": rng.integers(0, 2, 400)})
+        d = analytics.backtest_daily(preds)
+        totals = [analytics.performance(analytics.net_returns(d, "model", c))["total"]
+                  for c in (0, .001, .005)]
+        self.assertGreater(totals[0], totals[1])
+        self.assertGreater(totals[1], totals[2])
+
+    def test_drawdown_counts_a_fall_on_the_first_day(self):
+        r = pd.Series([-0.5, 0.5], index=pd.bdate_range("2020-01-01", periods=2))
+        self.assertAlmostEqual(analytics.performance(r)["max_drawdown"], -0.5)
 
 
 class TestModelAndExplain(unittest.TestCase):

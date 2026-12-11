@@ -50,17 +50,22 @@ date range, SHA-256 hash). `reports/data_inventory.csv` lists all of them.
 | 3 | Missing price or volume | Remove | Cannot compute indicators |
 | 4 | Volume = 0 | Remove | On PSX holidays (for example 14 August) the source repeats the previous close as a flat bar; 266 of 268 such OGDC rows had an unchanged close |
 | 5 | Impossible prices | Remove | Non-positive price, or High/Low inconsistent with Open/Close |
-| 6 | Daily move above 15% | **Flag and keep** | Real events (results, policy news) must not be deleted to make data look smoother |
+| 6 | Daily move above 30% that matches a share-split ratio | **Repair**: rescale earlier prices | The exchange limits daily moves to about 10%, so such a jump is a split the source recorded inconsistently |
+| 7 | Daily move above 15% | **Flag and keep** | Real events (results, policy news) must not be deleted to make data look smoother |
 
 Each run writes the number of rows affected by every rule, per stock, to
-`reports/cleaning_log.csv`. No rule was changed after looking at model results.
+`reports/cleaning_log.csv`. Rules 1-5 and 7 were fixed before any
+result was seen. Rule 6 was added on 2026-12-11, after results were first seen, when a
+backtest exposed impossible moves (Decision 20). It follows the exchange's price limit,
+not model performance: it slightly **lowered** the reported accuracy.
 
 Finding from the first full run (2026-12-07): for every stock the source has no
 real data from late December 2009 to about 20 February 2010; it repeats one flat
 price with zero volume. Rule 4 removed these rows, so the usable data starts
 around 22 February 2010 (SYS: February 2015). Rule 5 removed 4-18 rows per stock
-whose High or Low contradicted the Open/Close, and rule 6 flagged 16 extreme
-moves in total (UBL 7, SYS 4, LUCK 3, MARI 2), which were kept.
+whose High or Low contradicted the Open/Close, and 16 moves above 15%
+were flagged. On review, 15 of them proved to be split errors (UBL 7, SYS 4, LUCK 3,
+MARI 1) and are now repaired by rule 6; one real move (MARI) is kept.
 
 ## 5. Known data limitations
 

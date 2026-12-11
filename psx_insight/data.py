@@ -24,6 +24,10 @@ PRICE_COLS = ["Open", "High", "Low", "Close", "Volume"]
 
 # A daily move larger than this is flagged for manual review (not removed).
 EXTREME_MOVE = 0.15
+# PSX limits how far a price may move in one day (about 10%), so a move above
+# 30% is a share split or bonus issue that the source adjusted inconsistently.
+SPLIT_MOVE = 0.30
+SPLIT_RATIOS = (2, 2.5, 3, 4, 5, 9, 10)
 
 
 @dataclass
@@ -83,6 +87,31 @@ def load_raw(ticker: str) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------- cleaning
+def repair_splits(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """Put all prices on the same share basis as the latest price.
+
+    Around splits and bonus issues the source sometimes mixes old-basis and
+    new-basis prices, e.g. Lucky Cement in 2025: 1426, 286, 281, 279, 1384.
+    Each jump above SPLIT_MOVE is matched to a standard split ratio and all
+    EARLIER prices are rescaled by it, which keeps the day's genuine move.
+    A jump that matches no ratio is left alone (rule 7 then flags it).
+    Returns (repaired data, number of jumps repaired).
+    """
+    move = df["Close"] / df["Close"].shift(1)
+    factor = pd.Series(1.0, index=df.index)
+    for day, m in move[(move - 1).abs() > SPLIT_MOVE].items():
+        size = m if m > 1 else 1 / m
+        ratio = min(SPLIT_RATIOS, key=lambda k: abs(size / k - 1))
+        if abs(size / ratio - 1) <= 0.10:
+            factor[day] = ratio if m > 1 else 1 / ratio
+    # a price is rescaled by every split that happened AFTER it
+    later = factor[::-1].cumprod()[::-1] / factor
+    out = df.copy()
+    for col in ("Open", "High", "Low", "Close"):
+        out[col] = out[col] * later
+    return out, int((factor != 1).sum())
+
+
 def clean(df: pd.DataFrame, ticker: str, start: str = config.START_DATE
           ) -> tuple[pd.DataFrame, list[CleaningStep]]:
     """Apply the documented cleaning rules and return (clean data, log).
@@ -95,7 +124,8 @@ def clean(df: pd.DataFrame, ticker: str, start: str = config.START_DATE
        close as a flat bar with volume 0. These are not real trading days.
     5. Drop rows whose prices are impossible (non-positive, or High below
        Open/Close, or Low above Open/Close).
-    6. FLAG (keep) daily moves above 15% for manual review.
+    6. Repair inconsistent split adjustment (see repair_splits).
+    7. FLAG (keep) daily moves above 15% for manual review.
     """
     log: list[CleaningStep] = []
     out = df.copy().sort_index()
@@ -128,11 +158,15 @@ def clean(df: pd.DataFrame, ticker: str, start: str = config.START_DATE
     log.append(CleaningStep(ticker, "5. impossible prices", int(bad.sum()), "removed",
                             "non-positive price or High/Low inconsistent with Open/Close"))
 
+    out, n_splits = repair_splits(out)
+    log.append(CleaningStep(ticker, "6. split errors", n_splits, "repaired",
+                            "source mixed prices from before and after a share split"))
+
     extreme = out["Close"].pct_change().abs() > EXTREME_MOVE
-    log.append(CleaningStep(ticker, "6. extreme daily moves", int(extreme.sum()), "flagged, kept",
+    log.append(CleaningStep(ticker, "7. extreme daily moves", int(extreme.sum()), "flagged, kept",
                             f"move above {EXTREME_MOVE:.0%}; real events are kept, listed for review"))
 
-    log.append(CleaningStep(ticker, "7. clean rows", len(out), "none", "rows used for analysis"))
+    log.append(CleaningStep(ticker, "8. clean rows", len(out), "none", "rows used for analysis"))
     return out, log
 
 

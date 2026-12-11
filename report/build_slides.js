@@ -16,6 +16,7 @@ const tick = h => csv(`ticker_h${h}.csv`);
 const sigList = (h, d) => tick(h).filter(r => r.p_adj_bh < 0.05 && (d > 0 ? r.model_acc > r.baseline_acc : r.model_acc < r.baseline_acc)).map(r => r.ticker.replace(".KA", ""));
 const BASE = { majority: "majority class", persistence: "persistence", always_up: "always UP" };
 const ROB = JSON.parse(fs.readFileSync(path.join(L.REP, "robust.json"), "utf8"));
+const BT = JSON.parse(fs.readFileSync(path.join(L.REP, "backtest.json"), "utf8"));
 const sgn = x => `${x < 0 ? "−" : "+"}${Math.abs(x * 100).toFixed(1)}`;
 const FIG = path.join(L.REP, "figures", "report");
 const SHOT = path.join(L.REP, "figures", "app_screenshot.png");
@@ -114,7 +115,7 @@ s = slide("CONTENT", "Method");
 s.addText("A professional responsibility at every step", { placeholder: "title" });
 img(s, path.join(FIG, "fig_process.png"), 0.6, 1.35, 6.6);
 const resp = [["Collect", "Public data only, no personal data; provider terms respected; every download hashed"],
-              ["Clean", "Six written rules; every removed row counted; outliers flagged, not deleted"],
+              ["Clean", "Seven written rules; every change counted; 15 share-split errors found and repaired"],
               ["Model", "Simple, explainable models; threshold fixed in advance"],
               ["Deploy", "Versioned models, prediction audit log, drift monitoring"],
               ["Communicate", "Every prediction shown next to its tested accuracy and baseline"]];
@@ -123,7 +124,7 @@ resp.forEach(([a, b], i) => {
   T(s, a, { x: 7.6, y, w: 5.1, h: 0.35, bold: true, fontSize: 16, color: C.accent1 });
   T(s, b, { x: 7.6, y: y + 0.36, w: 5.1, h: 0.6, fontSize: 14 });
 });
-s.addNotes("This follows the six-step process from Lecture 1. For each step I name the professional responsibility and keep evidence of it in the repository. For example, cleaning removed holiday bars where the source repeated the last price with zero volume. Every removed row is counted in a cleaning log, and real extreme moves are kept, not deleted, because cleaning data to fit a story is manipulation.");
+s.addNotes("This follows the six-step process from Lecture 1. For each step I name the professional responsibility and keep evidence of it in the repository. For example, cleaning removed holiday bars where the source repeated the last price with zero volume. I also found that Yahoo mixed prices from before and after share splits, showing impossible jumps of nearly four hundred percent. I repaired fifteen of these and ran everything again. Real extreme moves are kept, because cleaning data to fit a story is manipulation.");
 
 // 5. Walk-forward ------------------------------------------------------------
 s = slide("CONTENT", "Method");
@@ -207,6 +208,21 @@ T(s, pts.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < pts.l
   { x: 7.3, y: 1.6, w: 5.4, h: 4.6, fontSize: 16, paraSpaceAfter: 10 });
 s.addNotes("Here I looked inside the average. Each bar is one stock: right of zero means my model beat the simple rule. Only Meezan Bank for one day passes the test, and that is one success in twenty-four checks, so I would confirm it on new data before believing it. Sector differences could be luck. The important features agree only weakly between stocks. An honest analyst does not pick the one green bar and advertise it.");
 
+// Backtest -------------------------------------------------------------------
+s = slide("CONTENT", "Results");
+s.addText("Accuracy is not profit: trading costs erase the gain", { placeholder: "title" });
+const rates = ["0.0", "0.0005", "0.001", "0.0015", "0.0025"];
+s.addChart(pres.charts.LINE, [["model", "Follow my model"], ["persistence", "Repeat the last move"], ["buy_hold", "Buy and hold"]].map(([k, name]) =>
+  ({ name, labels: rates.map(r => (r * 100).toFixed(2) + "%"), values: rates.map(r => BT.by_cost[r][k].annual * 100) })),
+  { x: 0.6, y: 1.4, w: 7.5, h: 5.2, chartColors: [C.accent1, C.accent2, C.accent4], lineSize: 3, showLegend: true, legendPos: "b", legendFontSize: 13, legendFontFace: "+mn-lt",
+    showTitle: true, title: "Return per year (%) by cost of each trade", titleFontSize: 14, titleFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-lt", catAxisLabelFontFace: "+mn-lt", valGridLine: { color: "E3E9E6", size: 0.75 }, catGridLine: { style: "none" } });
+card(s, 8.4, 1.6, 4.3, 2.3);
+T(s, `${BT.model_trades_per_year.toFixed(0)} trades`, { x: 8.6, y: 1.75, w: 3.9, h: 0.9, fontSize: 40, bold: true, fontFace: "Cambria", color: C.accent3 });
+T(s, "per stock, per year, to follow the model. Each one costs money.", { x: 8.6, y: 2.75, w: 3.9, h: 1.0, fontSize: 16 });
+T(s, `At 0.15% per trade the model earns ${(BT.by_cost["0.0015"].model.annual * 100).toFixed(0)}% a year and simply holding earns ${(BT.by_cost["0.0015"].buy_hold.annual * 100).toFixed(0)}%.`, { x: 8.4, y: 4.2, w: 4.3, h: 1.1, fontSize: 16, bold: true, color: C.text2 });
+T(s, "Past results for companies that survived, so every line looks better than reality.", { x: 8.4, y: 5.5, w: 4.3, h: 0.9, fontSize: 14, italic: true, color: C.accent4 });
+s.addNotes(`Next I asked: would it have made money? With free trading, following my model gave about ${(BT.by_cost["0.0"].model.annual * 100).toFixed(0)} percent a year, against ${(BT.by_cost["0.0"].buy_hold.annual * 100).toFixed(0)} for simply holding. That looks good, but it is not statistically significant, and it needs about ${BT.model_trades_per_year.toFixed(0)} trades a year in each stock. Once each trade costs fifteen hundredths of a percent, the model falls far behind. Showing only the free-trading result would have been misleading.`);
+
 // 9. Audit -------------------------------------------------------------------
 s = slide("CONTENT", "Professional practice");
 s.addText("I audited my own first version and fixed four faults", { placeholder: "title" });
@@ -233,7 +249,7 @@ const course = [["Competence", "I use only methods I can explain. The LSTM was d
                 ["Confidentiality", "Public prices only. No personal data at any step"],
                 ["Intellectual property", "Sources cited, MIT licence, price data not republished"],
                 ["Computer misuse", "No bypassed logins or limits, slow request rate"],
-                ["Software process", "Proposal, code, 15 automated tests, monitoring plan"],
+                ["Software process", "Requirements, design, 20 automated tests, monitoring plan"],
                 ["Software = more than code", "Program, settings, system docs and a user guide"],
                 ["Warranty and liability", "Licensed \"as is\", but limits are shown to every user"],
                 ["Ethical dilemma", "BUY/SELL arrows looked good but could cost people money. I removed them"]];
@@ -251,12 +267,11 @@ s = slide("CONTENT", "Professional practice");
 s.addText("The dashboard: honest by design", { placeholder: "title" });
 if (fs.existsSync(SHOT)) img(s, SHOT, 0.6, 1.35, 7.4);
 else { card(s, 0.6, 1.35, 7.4, 4.6); T(s, "[Screenshot of the dashboard]", { x: 0.6, y: 3.4, w: 7.4, h: 0.5, align: "center" }); }
-const dash = ["Probability of a rise, not a BUY/SELL signal", "Tested accuracy, 95% CI and baseline beside every prediction",
-              "Why: feature contributions and member votes", "Every prediction logged with model version for audit",
-              "Data-drift check (PSI) and a monitoring plan", "Not financial advice, stated on every screen"];
+const dash = ["Stock analysis with reasons and a PDF report", "Market overview of all 12 stocks", "Comparison of risk and correlation",
+              "Backtest with a trading-cost slider", "A game: can you beat the market?", "Quiz and glossary", "Works offline, and says so"];
 T(s, dash.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < dash.length - 1 } })),
   { x: 8.4, y: 1.5, w: 4.3, h: 4.8, fontSize: 16, paraSpaceAfter: 10 });
-s.addNotes("[SWITCH TO THE APP: about 90 seconds] This is the dashboard. I choose a stock and press Analyze. It shows a probability, never an instruction to buy or sell. Under each prediction is its own track record, including this line in orange: not shown to beat the baseline. The software admits its own limits. The Why tab shows which indicators pushed the prediction up or down. And the Monitoring tab keeps a log of every prediction, so it can be checked later. [RETURN TO SLIDES]");
+s.addNotes("[SWITCH TO THE APP: about 90 seconds] This is the dashboard. I choose a stock and press Analyze. It shows a probability, never an instruction to buy or sell. Under each prediction is its own track record, including this line in orange: not shown to beat the baseline. The software admits its own limits. The Why tab shows which indicators pushed the prediction up or down. Next, the Backtest page: I drag the cost slider, and the profit disappears. [Optional: ask the class to guess one round of the game.] [RETURN TO SLIDES]");
 
 // 11. Conclusion ----------------------------------------------------------------
 s = slide("DARK", "Conclusion");
@@ -264,10 +279,10 @@ s.addText("The evaluation decides whether a prediction can be trusted", { placeh
 s.addText([
   { text: `Result: ${pct(WF(1).accuracy)} for one day, ${pct(WF(7).accuracy)} for seven days. No reliable gain over a one-line rule`, options: { bullet: true, breakLine: true } },
   { text: "Lesson: testing honestly mattered more than the choice of algorithm", options: { bullet: true, breakLine: true } },
-  { text: "Limits: one free data source, only surviving companies, no trading costs", options: { bullet: true, breakLine: true } },
+  { text: "Limits: one free data source, only surviving companies, an assumed trading cost", options: { bullet: true, breakLine: true } },
   { text: "Next: news and economic data, delisted companies, one quarter of live monitoring", options: { bullet: true } },
 ], { placeholder: "body", fontSize: 18 });
-s.addNotes("To conclude. My model reached 52 percent for one day and 50 percent for seven days, with no reliable gain over a one-line rule. The lesson is that honest testing mattered more than the algorithm. My limits are one free data source, only companies that still exist, and no trading costs. The lecture says trust is built on honest communication. I would rather show you a true 52 percent than a false 56. Thank you, and I am happy to take questions.");
+s.addNotes("To conclude. My model reached 52 percent for one day and 50 percent for seven days, with no reliable gain over a one-line rule. The lesson is that honest testing mattered more than the algorithm. My limits are one free data source, only companies that still exist, and a trading cost that I assumed. The lecture says trust is built on honest communication. I would rather show you a true 52 percent than a false 56. Thank you, and I am happy to take questions.");
 
 // Backup slides for questions ---------------------------------------------------
 s = slide("CONTENT", "Backup");

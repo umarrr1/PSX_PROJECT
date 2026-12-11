@@ -257,6 +257,9 @@ def main() -> None:
     print("\n6. Dependence-aware robustness checks")
     import robust_checks
     robust_checks.main()
+    print("\n7. Backtest with trading costs")
+    import run_backtest
+    run_backtest.main()
     print(f"\nDone in {(time.time() - t0) / 60:.1f} min. Version {version}")
 
 

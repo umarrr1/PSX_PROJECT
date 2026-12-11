@@ -12,11 +12,12 @@ Read section 1 until you can say it without looking. Say answers in your own wor
 | --- | --- |
 | Stocks / sectors | 12 / 5 (energy, banking, cement, fertilizer, technology) |
 | Data | Daily prices, 2010 to December 2026, Yahoo Finance |
-| Next-day accuracy | 52.0%, against 52.3% for "repeat the last move" (p = 0.36) |
-| 7-day accuracy | 50.0%, against 51.5% for "most common direction" (p = 0.29) |
-| Next-day against a coin flip | +2.0 points, p < 0.001 (small but real) |
-| False gain from a random split | +1.6 points (1 day), +3.3 points (7 days) |
-| Features / models / tests | 17 / 3 / 15 |
+| Next-day accuracy | 51.8%, against 52.3% for "repeat the last move" (p = 0.22) |
+| 7-day accuracy | 49.8%, against 51.6% for "most common direction" (p = 0.20) |
+| Next-day against a coin flip | +1.8 points, p < 0.001 (small but real) |
+| False gain from a random split | +1.7 points (1 day), +3.3 points (7 days) |
+| Features / models / tests | 17 / 3 / 20 |
+| Backtest at 0.15% per trade | Model +10% a year, buy and hold +23% |
 
 ## 3. Demo script (90 seconds)
 
@@ -26,7 +27,9 @@ Read section 1 until you can say it without looking. Say answers in your own wor
 2. Choose OGDC, press **Analyze**: "It gives a probability, not buy or sell advice."
 3. Point at the orange line: "It tells the user it has not beaten the simple rule."
 4. **Why** tab: "Green bars push towards up, red towards down."
-5. **Professional practice** tab: "Each course idea, and the file that proves it."
+5. **Backtest** page: drag the cost slider. "When trading costs money, the gain disappears."
+6. **Can you beat it?** page: let the class guess one round. This wakes everyone up.
+7. If asked about the course: **Stock analysis**, then the **Professional practice** tab.
 
 If the app fails, do not debug in front of the class. Use the dashboard slide and continue.
 
@@ -50,6 +53,12 @@ I cannot say that. Their data and testing differ from mine. I say only that clai
 **Why did you remove the 30- and 90-day predictions?**
 The 90-day model was worse than its own baseline, and long horizons give very few independent tests. The old 30-day model did score above its baseline, but on too little data to trust.
 
+**Would your model make money?**
+Not after costs. With free trading it did about as well as simply holding the shares. But it trades about 94 times a year per stock, and at 0.15% per trade it earned 10% a year against 23% for holding.
+
+**What was the biggest data problem?**
+Yahoo mixed prices from before and after share splits, so Lucky Cement appeared to rise 396% in one day. The exchange allows only about 10%, so I knew it was wrong. I repaired 15 such errors and ran everything again. Accuracy fell slightly, and I reported the lower number.
+
 **Can I invest using this?**
 No. It is educational, accuracy is not profit, and trading costs are not included.
 
@@ -68,7 +77,7 @@ When the model learns from information it would not have in real use. It is like
 A simple rule to beat. Mine are: always pick the most common direction, repeat the last move, and always say up.
 
 **What does the p-value mean here?**
-If there were really no difference, how often would luck produce a gap this big? 0.36 means 36% of the time, so I cannot claim a difference. Below 0.05 is the usual limit.
+If there were really no difference, how often would luck produce a gap this big? 0.22 means 22% of the time, so I cannot claim a difference. Below 0.05 is the usual limit.
 
 **Why a block bootstrap and not McNemar's test?**
 McNemar's test assumes every prediction is independent. Mine are not: stocks move together, and seven-day labels overlap. The block bootstrap resamples 60-day blocks and keeps related days together. McNemar wrongly called the seven-day result significant.
@@ -103,7 +112,7 @@ My first app had big BUY and SELL arrows. They looked impressive, but I had no p
 *Confidentiality:* no personal data. *Competence:* only methods I can explain. *Intellectual property:* sources cited, licences respected, price data not republished. *Computer misuse:* no bypassing of logins or limits.
 
 **What are the four software process activities?**
-Specification (my proposal), development (the code), validation (15 tests and walk-forward), evolution (the monitoring and retraining plan).
+Specification (`docs/SRS.md`), development (the code), validation (20 tests and walk-forward), evolution (the monitoring and retraining plan).
 
 **Which attribute of good software matters most here?**
 Dependability, because a wrong forecast can cost money. Then maintainability: one settings file, comments and tests.
@@ -148,7 +157,8 @@ It beat its rule for one day. But that is one success in 24 checks, so I would t
 | --- | --- |
 | How data was cleaned | `reports/cleaning_log.csv` |
 | Your decisions | `docs/DECISION_LOG.md` |
-| Your tests | `tests/test_core.py` (run `python -m unittest discover -s tests`) |
+| Requirements and design | `docs/SRS.md`, `docs/DESIGN.md` |
+| Your tests | `docs/TEST_REPORT.md`, `tests/test_core.py` (run `python -m unittest discover -s tests`) |
 | Testing method | `psx_insight/evaluation.py`, function `run_walk_forward` |
 | Statistics | `reports/robust.json` |
 | Model limits | `docs/MODEL_CARD.md` |
