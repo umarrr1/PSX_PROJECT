@@ -248,5 +248,43 @@ class TestPatterns(unittest.TestCase):
         self.assertIn("Double Top", names)
 
 
+class TestTuningExperiment(unittest.TestCase):
+    """scripts/tuning_experiment.py: market features and the tuning split."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+        import tuning_experiment
+        cls.te = tuning_experiment
+
+    def _panel(self, shock=False):
+        frames = {}
+        for i, t in enumerate(["AAA", "BBB", "CCC"]):
+            df = synthetic_prices(n=500, seed=i)
+            if shock:
+                df.iloc[400:, :4] *= 1.5
+            frames[t] = df
+        return self.te.add_market_features(evaluation.build_panel(frames, 1))
+
+    def test_market_features_do_not_look_ahead(self):
+        a, b = self._panel(), self._panel(shock=True)
+        cut = a["Date"].sort_values().unique()[300]
+        cols = self.te.MARKET_FEATURES
+        pd.testing.assert_frame_equal(a.loc[a["Date"] < cut, cols].reset_index(drop=True),
+                                      b.loc[b["Date"] < cut, cols].reset_index(drop=True))
+
+    def test_tuning_never_sees_final_test_period(self):
+        dates = pd.Series(pd.bdate_range("2010-01-01", "2024-12-31"))
+        for h in (1, 7):
+            for _, train, val in self.te.dev_folds(dates[dates <= self.te.DEV_END], h):
+                self.assertLessEqual(pd.Timestamp(val.max()), self.te.DEV_END)
+                self.assertLess(train.max(), val.min())
+            for train, test in self.te.final_folds(dates, h):
+                self.assertGreater(pd.Timestamp(test.min()), self.te.DEV_END)
+                gap = np.searchsorted(np.array(sorted(dates)), test.min()) - \
+                    np.searchsorted(np.array(sorted(dates)), train.max())
+                self.assertGreater(gap, h)
+
+
 if __name__ == "__main__":
     unittest.main()

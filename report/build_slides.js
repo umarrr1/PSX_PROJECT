@@ -309,6 +309,22 @@ s.addText("Backup: why a block bootstrap and not McNemar's test?", { placeholder
 });
 s.addNotes("Use only if asked about statistics. I found and corrected this myself: see entry 16 in the decision log.");
 
+s = slide("CONTENT", "Backup");
+s.addText("Backup: can better training make it accurate?", { placeholder: "title" });
+s.addTable([["Next day, 2020 to 2026", "Accuracy", "Against current model"],
+  ["Tuned Random Forest + market features", "53.2%", "+0.7 points, p = 0.18"],
+  ["LSTM neural network + market features", "52.0%", "-0.5 points, p = 0.29"],
+  ["Current project model", "52.5%", "-"],
+  ["Repeat the last move", "51.8%", "-0.7 points"]].map((r, i) => r.map((c, j) => ({ text: c,
+    options: { bold: i === 0 || (i === 1 && j === 1), color: i === 0 ? C.background1 : C.text1, fill: { color: i === 0 ? C.accent1 : i % 2 ? C.background2 : C.background1 } } }))),
+  { x: 0.6, y: 1.5, w: 12.1, colW: [5.6, 2.2, 4.3], rowH: 0.55, fontSize: 16, valign: "middle", border: { type: "none" } });
+s.addText([
+  { text: "42 settings per horizon, chosen on 2010 to 2019 only, tested once on 2020 to 2026", options: { bullet: true, breakLine: true } },
+  { text: "Small gain, not proven (p = 0.18). After 0.15% costs: 20% a year against 30% for holding", options: { bullet: true, breakLine: true } },
+  { text: "7 days: no gain. So the app keeps its model (decision log, entry 24)", options: { bullet: true } },
+], { x: 0.6, y: 4.6, w: 12.1, h: 1.9, fontSize: 16, color: C.text1, isTextBox: true, paraSpaceAfter: 6 });
+s.addNotes("Use only if asked whether the model could be made more accurate. I tuned 42 settings per horizon, including an LSTM and market-wide features, choosing only on 2010 to 2019 and testing once on 2020 to 2026. The best next-day model reached 53.2 percent, but the gain over my current model could be luck, and after trading costs it still loses to holding the shares. So I kept the current model.");
+
 // ------------------------------------------------------------------------------
 const out = path.join(L.ROOT, "report", "PSX_Insight_Presentation.pptx");
 pres.writeFile({ fileName: out }).then(async () => { await applyTheme(out, THEME); console.log("Wrote", out); });

@@ -16,8 +16,9 @@ Read section 1 until you can say it without looking. Say answers in your own wor
 | 7-day accuracy | 49.8%, against 51.6% for "most common direction" (p = 0.20) |
 | Next-day against a coin flip | +1.8 points, p < 0.001 (small but real) |
 | False gain from a random split | +1.7 points (1 day), +3.3 points (7 days) |
-| Features / models / tests | 17 / 3 / 20 |
+| Features / models / tests | 17 / 3 / 22 |
 | Backtest at 0.15% per trade | Model +10% a year, buy and hold +23% |
+| Tuning experiment (2020-2026, next day) | Tuned 53.2%, current 52.5%, simple rule 51.8%; gain over current p = 0.18 |
 
 ## 3. Demo script (90 seconds)
 
@@ -56,11 +57,20 @@ The 90-day model was worse than its own baseline, and long horizons give very fe
 **Would your model make money?**
 Not after costs. With free trading it did about as well as simply holding the shares. But it trades about 94 times a year per stock, and at 0.15% per trade it earned 10% a year against 23% for holding.
 
+**Did you try to make it more accurate?**
+Yes. I tried 42 settings per horizon: tuned Logistic Regression, Random Forest, Gradient Boosting (the same family as XGBoost) and an LSTM neural network, with and without 7 market-wide features. I chose using 2010 to 2019 only, then tested once on 2020 to 2026. The best next-day model reached 53.2%. On the same period my current model gets 52.5% and "repeat the last move" gets 51.8%. So it beats the simple rule (p = 0.01), but it is not reliably better than my current model (p = 0.18). Seven-day accuracy did not improve at all.
+
+**Then why didn't you switch to the tuned model?**
+Three reasons. The gain over my current model could be luck (p = 0.18). On the tuning years it scored 54.9%, then dropped to 53.2% on new data, which shows how tuning flatters a model. And after 0.15% trading costs it earns 20% a year against 30% for just holding, so it is still not useful for trading. Changing the app for a gain I cannot prove would be overclaiming.
+
+**Why not use the KSE-100 index, oil prices or the dollar rate?**
+I planned to, but Yahoo Finance returned no data on 11 and 12 December. I built market-wide features from my 12 stocks instead, and recorded the gap in the decision log.
+
 **What was the biggest data problem?**
 Yahoo mixed prices from before and after share splits, so Lucky Cement appeared to rise 396% in one day. The exchange allows only about 10%, so I knew it was wrong. I repaired 15 such errors and ran everything again. Accuracy fell slightly, and I reported the lower number.
 
 **Can I invest using this?**
-No. It is educational, accuracy is not profit, and trading costs are not included.
+No. It is educational, accuracy is not profit, and after trading costs it did worse than simply holding the shares.
 
 ## 5. Questions about the method
 
@@ -112,7 +122,7 @@ My first app had big BUY and SELL arrows. They looked impressive, but I had no p
 *Confidentiality:* no personal data. *Competence:* only methods I can explain. *Intellectual property:* sources cited, licences respected, price data not republished. *Computer misuse:* no bypassing of logins or limits.
 
 **What are the four software process activities?**
-Specification (`docs/SRS.md`), development (the code), validation (20 tests and walk-forward), evolution (the monitoring and retraining plan).
+Specification (`docs/SRS.md`), development (the code), validation (22 tests and walk-forward), evolution (the monitoring and retraining plan).
 
 **Which attribute of good software matters most here?**
 Dependability, because a wrong forecast can cost money. Then maintainability: one settings file, comments and tests.

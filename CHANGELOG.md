@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.0 (2026-12-12): tuning experiment
+
+### Added
+* `scripts/tuning_experiment.py`: 42 model settings per horizon, including an LSTM and 7 market-wide features, tuned on 2010-2019 and tested once on 2020-2026. Results in `docs/TUNING_EXPERIMENT.md`.
+* Two tests: market-wide features use no future prices; tuning never sees the test period.
+
+### Result
+* Next day: tuned model 53.2% vs current 52.5% (p = 0.18) vs simple rule 51.8%. Still loses to buy-and-hold after costs. Seven days: no gain. The app's model is unchanged.
+
 ## 2.2.0 (2026-12-11): semester project edition
 
 ### Added

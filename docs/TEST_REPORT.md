@@ -1,8 +1,8 @@
 # Test Report
 
-Version 2.2.0, tested 11 December 2026 on Windows 11, Python 3.11. Automated tests also run on GitHub after every push.
+Version 2.3.0, tested 12 December 2026 on Windows 11, Python 3.11. Automated tests also run on GitHub after every push.
 
-## 1. Automated unit tests: 20 of 20 passed
+## 1. Automated unit tests: 22 of 22 passed
 
 Run: `python -m unittest discover -s tests -v`
 
@@ -11,6 +11,7 @@ Run: `python -m unittest discover -s tests -v`
 | Features | Changing future prices never changes past inputs (no look-ahead) |
 | Cleaning | Each rule removes what it should; split errors are repaired; real moves are not |
 | Validation | Training data always ends before the test period, with a gap |
+| Tuning experiment | Market-wide features use no future prices; tuning never sees the 2020+ test period |
 | Statistics | The main test rarely raises a false alarm, and detects a real difference |
 | Analytics | Backtest results match answers worked out by hand |
 | Offline use | Saved prices are used, and labelled as saved |

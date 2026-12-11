@@ -1,0 +1,208 @@
+{
+  "h1": {
+    "development_period": "2010-06-14 .. 2019-12-31",
+    "validation_years": [
+      2016,
+      2017,
+      2018,
+      2019
+    ],
+    "final_test_period": "2020-01-01 .. 2026-12-03",
+    "candidates_tried": 42,
+    "chosen": {
+      "tuned_best": "RF (max_depth=4, min_samples_leaf=100) [base+market]",
+      "tuned_ensemble": [
+        "LR (C=1.0) [base+market]",
+        "RF (max_depth=4, min_samples_leaf=100) [base+market]",
+        "HGB (learning_rate=0.05, max_depth=2, max_iter=100) [base+market]"
+      ],
+      "lstm": "LSTM (units=32) [base+market]"
+    },
+    "final": [
+      {
+        "horizon": 1,
+        "model": "tuned_best",
+        "description": "RF (max_depth=4, min_samples_leaf=100) [base+market]",
+        "n": 20357,
+        "accuracy": 0.5323475954217223,
+        "ci_low": 0.5215677888415782,
+        "ci_high": 0.5438806542556414,
+        "vs_current_points": 0.7466719064695191,
+        "vs_current_p": 0.179,
+        "vs_persistence_points": 1.4687822370683303,
+        "vs_persistence_p": 0.01,
+        "vs_coin_p": 0.0005
+      },
+      {
+        "horizon": 1,
+        "model": "tuned_ensemble",
+        "description": "Equal average of best LR, RF and HGB",
+        "n": 20357,
+        "accuracy": 0.5292528368620131,
+        "ci_low": 0.52027445589927,
+        "ci_high": 0.5395307365648416,
+        "vs_current_points": 0.43719605049860005,
+        "vs_current_p": 0.426,
+        "vs_persistence_points": 1.1593063810974111,
+        "vs_persistence_p": 0.04,
+        "vs_coin_p": 0.0005
+      },
+      {
+        "horizon": 1,
+        "model": "lstm",
+        "description": "LSTM (units=32) [base+market]",
+        "n": 20357,
+        "accuracy": 0.5195755759689542,
+        "ci_low": 0.5096007901146359,
+        "ci_high": 0.5298268997770332,
+        "vs_current_points": -0.5305300388072899,
+        "vs_current_p": 0.286,
+        "vs_persistence_points": 0.19158029179152136,
+        "vs_persistence_p": 0.793,
+        "vs_coin_p": 0.0005
+      },
+      {
+        "horizon": 1,
+        "model": "current",
+        "description": "Current project ensemble (unchanged)",
+        "n": 20357,
+        "accuracy": 0.5248808763570271,
+        "ci_low": 0.5165470336010762,
+        "ci_high": 0.5333303194953535,
+        "vs_current_points": NaN,
+        "vs_current_p": NaN,
+        "vs_persistence_points": 0.7221103305988112,
+        "vs_persistence_p": 0.037,
+        "vs_coin_p": 0.0005
+      },
+      {
+        "horizon": 1,
+        "model": "persistence",
+        "description": "Repeat last move (best simple rule)",
+        "n": 20357,
+        "accuracy": 0.5176597730510389,
+        "ci_low": 0.5096408125827018,
+        "ci_high": 0.526758634578103,
+        "vs_current_points": -0.7221103305988112,
+        "vs_current_p": 0.037,
+        "vs_persistence_points": NaN,
+        "vs_persistence_p": NaN,
+        "vs_coin_p": 0.0005
+      }
+    ]
+  },
+  "h7": {
+    "development_period": "2010-06-14 .. 2019-12-31",
+    "validation_years": [
+      2016,
+      2017,
+      2018,
+      2019
+    ],
+    "final_test_period": "2020-01-01 .. 2026-11-25",
+    "candidates_tried": 42,
+    "chosen": {
+      "tuned_best": "HGB (learning_rate=0.05, max_depth=2, max_iter=100) [base+market]",
+      "tuned_ensemble": [
+        "LR (C=0.1) [base+market]",
+        "RF (max_depth=8, min_samples_leaf=200) [base+market]",
+        "HGB (learning_rate=0.05, max_depth=2, max_iter=100) [base+market]"
+      ],
+      "lstm": "LSTM (units=16) [base+market]"
+    },
+    "final": [
+      {
+        "horizon": 7,
+        "model": "tuned_best",
+        "description": "HGB (learning_rate=0.05, max_depth=2, max_iter=100) [base+market]",
+        "n": 20285,
+        "accuracy": 0.5023416317475967,
+        "ci_low": 0.47654085123085715,
+        "ci_high": 0.5251094245407782,
+        "vs_current_points": -0.05422726152329307,
+        "vs_current_p": 0.969,
+        "vs_persistence_points": -0.5866403746610795,
+        "vs_persistence_p": 0.629,
+        "vs_coin_p": 0.819
+      },
+      {
+        "horizon": 7,
+        "model": "tuned_ensemble",
+        "description": "Equal average of best LR, RF and HGB",
+        "n": 20285,
+        "accuracy": 0.5019965491742667,
+        "ci_low": 0.480282310686655,
+        "ci_high": 0.5210083472897327,
+        "vs_current_points": -0.08873551885629775,
+        "vs_current_p": 0.91,
+        "vs_persistence_points": -0.6211486319940843,
+        "vs_persistence_p": 0.556,
+        "vs_coin_p": 0.822
+      },
+      {
+        "horizon": 7,
+        "model": "lstm",
+        "description": "LSTM (units=16) [base+market]",
+        "n": 20285,
+        "accuracy": 0.5150603894503327,
+        "ci_low": 0.4944442760004464,
+        "ci_high": 0.538085161783815,
+        "vs_current_points": 1.2176485087503082,
+        "vs_current_p": 0.278,
+        "vs_persistence_points": 0.6852353956125216,
+        "vs_persistence_p": 0.642,
+        "vs_coin_p": 0.233
+      },
+      {
+        "horizon": 7,
+        "model": "current",
+        "description": "Current project ensemble (unchanged)",
+        "n": 20285,
+        "accuracy": 0.5028839043628297,
+        "ci_low": 0.4911524289339002,
+        "ci_high": 0.5162308883815315,
+        "vs_current_points": NaN,
+        "vs_current_p": NaN,
+        "vs_persistence_points": -0.5324131131377865,
+        "vs_persistence_p": 0.537,
+        "vs_coin_p": 0.643
+      },
+      {
+        "horizon": 7,
+        "model": "persistence",
+        "description": "Repeat last move (best simple rule)",
+        "n": 20285,
+        "accuracy": 0.5082080354942076,
+        "ci_low": 0.4882120295506188,
+        "ci_high": 0.5264651195607714,
+        "vs_current_points": 0.5324131131377865,
+        "vs_current_p": 0.537,
+        "vs_persistence_points": NaN,
+        "vs_persistence_p": NaN,
+        "vs_coin_p": 0.368
+      }
+    ]
+  },
+  "minutes": 33.7,
+  "outside_data_note": "KSE-100, Brent oil and USD/PKR could not be downloaded: Yahoo Finance returned no data on 11-12 Dec 2026.",
+  "backtest_h1_final_period": {
+    "period": [
+      "2020-01-01",
+      "2026-12-03"
+    ],
+    "cost_0.0": {
+      "tuned": 0.3978036068007398,
+      "current": 0.37395998872788705,
+      "buy_hold": 0.2999160429893706,
+      "tuned_vs_buy_hold_p": 0.158
+    },
+    "cost_0.0015": {
+      "tuned": 0.20157716413152071,
+      "current": 0.1738619003446702,
+      "buy_hold": 0.2996372815045978,
+      "tuned_vs_buy_hold_p": 0.052
+    },
+    "tuned_break_even_cost": 0.0006368710964911639,
+    "tuned_trades_per_year": 100.89736652236651
+  }
+}
