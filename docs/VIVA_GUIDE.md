@@ -22,15 +22,15 @@ Read section 1 until you can say it without looking. Say answers in your own wor
 
 ## 3. Demo script (90 seconds)
 
-**Before class:** double-click `Start_PSX_Insight.bat`, press Analyze once, and leave it open. With no internet it uses saved prices and says so.
+**Before class:** double-click `Start_PSX_Insight.bat`, open Stock analysis once, and leave it open. With no internet it uses saved prices and says so.
 
-1. Start page: "These are my headline results, shown before any prediction."
-2. Choose OGDC, press **Analyze**: "It gives a probability, not buy or sell advice."
-3. Point at the orange line: "It tells the user it has not beaten the simple rule."
+1. **Home** page: "These are my headline results, shown before any prediction."
+2. **Stock analysis**, OGDC: "It gives a probability, not buy or sell advice."
+3. Point at the orange badge and the grey card: "It tells the user it has not beaten the simple rule."
 4. **Why** tab: "Green bars push towards up, red towards down."
 5. **Backtest** page: drag the cost slider. "When trading costs money, the gain disappears."
 6. **Can you beat it?** page: let the class guess one round. This wakes everyone up.
-7. If asked about the course: **Stock analysis**, then the **Professional practice** tab.
+7. If asked about the course or the tuning: **Results and method** page, then its tabs.
 
 If the app fails, do not debug in front of the class. Use the dashboard slide and continue.
 

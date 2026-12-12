@@ -1,6 +1,6 @@
 # Test Report
 
-Version 2.3.0, tested 12 December 2026 on Windows 11, Python 3.11. Automated tests also run on GitHub after every push.
+Version 2.4.0, tested 12 December 2026 on Windows 11, Python 3.11. Automated tests also run on GitHub after every push.
 
 ## 1. Automated unit tests: 22 of 22 passed
 
@@ -23,6 +23,8 @@ Run by driving the real app automatically, with the internet source unavailable.
 
 | Requirement | Test | Result |
 | --- | --- | --- |
+| NFR5 | Open every page from the menu and from its direct link | Pass |
+| NFR5 | Home page buttons open the right page | Pass |
 | FR3, FR4, FR5 | Analyse each of the 12 stocks | Pass |
 | FR6 | Open the market overview | Pass |
 | FR7 | Compare one (refused), four and six stocks | Pass |

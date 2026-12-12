@@ -267,11 +267,11 @@ s = slide("CONTENT", "Professional practice");
 s.addText("The dashboard: honest by design", { placeholder: "title" });
 if (fs.existsSync(SHOT)) img(s, SHOT, 0.6, 1.35, 7.4);
 else { card(s, 0.6, 1.35, 7.4, 4.6); T(s, "[Screenshot of the dashboard]", { x: 0.6, y: 3.4, w: 7.4, h: 0.5, align: "center" }); }
-const dash = ["Stock analysis with reasons and a PDF report", "Market overview of all 12 stocks", "Comparison of risk and correlation",
-              "Backtest with a trading-cost slider", "A game: can you beat the market?", "Quiz and glossary", "Works offline, and says so"];
+const dash = ["Home page with the headline results", "Stock analysis with reasons and a PDF report", "Market overview of all 12 stocks", "Comparison of risk and correlation",
+              "Backtest with a trading-cost slider", "A game: can you beat the market?", "Results, tuning experiment and ethics", "Works offline, and says so"];
 T(s, dash.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < dash.length - 1 } })),
   { x: 8.4, y: 1.5, w: 4.3, h: 4.8, fontSize: 16, paraSpaceAfter: 10 });
-s.addNotes("[SWITCH TO THE APP: about 90 seconds] This is the dashboard. I choose a stock and press Analyze. It shows a probability, never an instruction to buy or sell. Under each prediction is its own track record, including this line in orange: not shown to beat the baseline. The software admits its own limits. The Why tab shows which indicators pushed the prediction up or down. Next, the Backtest page: I drag the cost slider, and the profit disappears. [Optional: ask the class to guess one round of the game.] [RETURN TO SLIDES]");
+s.addNotes("[SWITCH TO THE APP: about 90 seconds] This is the dashboard. The home page shows my headline results first. I choose a stock and the forecast appears. It shows a probability, never an instruction to buy or sell. Under each prediction is its own track record, and this orange badge: not shown to beat a simple rule, so the card stays grey. The software admits its own limits. The Why tab shows which indicators pushed the prediction up or down. Next, the Backtest page: I drag the cost slider, and the profit disappears. [Optional: ask the class to guess one round of the game.] [RETURN TO SLIDES]");
 
 // 11. Conclusion ----------------------------------------------------------------
 s = slide("DARK", "Conclusion");

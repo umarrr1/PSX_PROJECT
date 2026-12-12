@@ -42,7 +42,7 @@ PSX Insight estimates the chance that a Pakistan Stock Exchange share closes hig
 | NFR2 | Honesty | No BUY or SELL wording; unproven results are not coloured as good or bad |
 | NFR3 | Maintainability | Settings in one file; logic separate from screens; automated tests |
 | NFR4 | Efficiency | The app loads trained models; it does not train on start-up |
-| NFR5 | Usability | One double-click to start; no account needed |
+| NFR5 | Usability | One double-click to start; no account needed; a forecast appears as soon as a stock is chosen; every page is one click from the menu |
 | NFR6 | Privacy | No personal data is collected or sent |
 | NFR7 | Legality | Downloaded price files are not republished |
 

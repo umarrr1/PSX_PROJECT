@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.4.0 (2026-12-12): interface redesign
+
+### Changed
+* New look across the whole app: one colour scheme, one chart style and shared building blocks in `ui.py`; theme in `.streamlit/config.toml`.
+* New **Home** page with the headline results, how the project works, and quick-start buttons.
+* New **Results and method** page: model results, the tuning experiment, professional practice and about, moved out of the stock tabs.
+* Stock analysis runs as soon as a stock is chosen (no Analyze button), with a header card showing price, 52-week range, volatility, RSI and volume.
+* Forecast cards show the probability as a bar with a 50% mark, and stay grey when the model has not beaten a simple rule.
+* Market overview table has 60-day mini charts and is cached for 15 minutes; the treemap shows each stock's monthly change.
+* Direct links to each page, such as `?page=backtest`.
+* The tuning chart uses dots with intervals, not bars on a cut axis, so small differences are not exaggerated.
+
 ## 2.3.0 (2026-12-12): tuning experiment
 
 ### Added

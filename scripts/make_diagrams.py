@@ -108,7 +108,7 @@ def sequence():
     for x, t in zip(xs, actors):
         box(ax, x - .65, 5.6, 1.3, .5, t, fill=GREEN, color="white", bold=True)
         ax.plot([x, x], [.2, 5.6], color=LINE, ls="--", lw=1)
-    msgs = [(0, 1, "choose stock, press Analyze"), (1, 2, "load_recent"), (2, 1, "prices + live or saved?"),
+    msgs = [(0, 1, "choose a stock"), (1, 2, "load_recent"), (2, 1, "prices + live or saved?"),
             (1, 3, "add_indicators"), (3, 1, "17 features"), (1, 4, "predict_proba, explain"),
             (4, 1, "probability + reasons"), (1, 5, "log_prediction"), (1, 0, "result + track record")]
     for i, (a, b, t) in enumerate(msgs):

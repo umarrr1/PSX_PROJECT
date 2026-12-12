@@ -17,24 +17,15 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+import ui
 from psx_insight import analytics, config
 from psx_insight.features import add_indicators
+from ui import AMBER, BLUE, GREEN, GREY, RED
 
 matplotlib.use("Agg")
 from matplotlib.figure import Figure  # noqa: E402  (thread-safe, unlike pyplot)
 
-GREEN, RED, AMBER, BLUE, GREY = "#2ea043", "#f85149", "#f0883e", "#388bfd", "#8b949e"
 NAMES = {t: t.replace(".KA", "") for t in config.STOCKS}
-
-
-def dark(fig: go.Figure, height: int) -> go.Figure:
-    fig.update_layout(paper_bgcolor="#0e1117", plot_bgcolor="#0e1117", font=dict(color="#c9d1d9"),
-                      colorway=["#388bfd", "#f0883e", "#2ea043", "#d2a8ff", "#f85149", "#e3b341"],
-                      height=height, margin=dict(l=10, r=10, t=50, b=10),
-                      legend=dict(orientation="h", y=-0.15))
-    fig.update_xaxes(gridcolor="#21262d")
-    fig.update_yaxes(gridcolor="#21262d")
-    return fig
 
 
 def load_all(get_prices, days: int = 600) -> tuple[dict, bool]:
@@ -51,21 +42,27 @@ def load_all(get_prices, days: int = 600) -> tuple[dict, bool]:
 def freshness(frames: dict, live: bool) -> None:
     last = max(f.index[-1] for f in frames.values())
     if live:
-        st.caption(f"Live data up to {last:%d %b %Y}.")
+        st.markdown(ui.badge(f"Live data up to {last:%d %b %Y}", "good"), unsafe_allow_html=True)
     else:
-        st.warning(f"**Offline mode.** Saved prices up to {last:%d %b %Y} are shown.")
+        ui.callout(f"<b>Offline mode.</b> Saved prices up to {last:%d %b %Y} are shown.", "warn", "📴")
 
 
 # ================================================================ overview
 def page_overview(get_prices, arts: dict) -> None:
-    st.markdown("## 🌐 Market overview")
-    st.markdown("All 12 studied stocks on one screen.")
+    ui.page_header("🌐", "Market overview", "All 12 studied stocks on one screen: how they moved, "
+                   "where they stand, and what the model says.")
     with st.spinner("Loading 12 stocks…"):
         frames, live = load_all(get_prices)
     if not frames:
         st.error("No price data is available. Connect to the internet and try again.")
         return
     freshness(frames, live)
+    _overview_rest(overview_table(frames, arts))
+
+
+@st.cache_data(ttl=900, show_spinner=False)
+def overview_table(frames: dict, _arts: dict) -> pd.DataFrame:
+    """One row per stock. Cached for 15 minutes: the same prices give the same table."""
     rows = []
     for t, df in frames.items():
         f = add_indicators(df)
@@ -73,41 +70,54 @@ def page_overview(get_prices, arts: dict) -> None:
         row = {"Stock": NAMES[t], "Company": config.STOCKS[t][0], "Sector": config.STOCKS[t][1],
                "Price (PKR)": last["Close"], "1 day %": last["ret_1"] * 100,
                "1 month %": last["ret_20"] * 100, "RSI": last["RSI_14"],
+               "Last 60 days": f["Close"].tail(60).round(2).tolist(),
                "Trend": "above 50-day avg" if last["Close"] > last["SMA_50"] else "below 50-day avg"}
-        for h, a in arts.items():
+        for h, a in _arts.items():
             ok = not last[config.FEATURES].isna().any()
             row[f"P(up) {h}d %"] = (a["model"].predict_proba(f[config.FEATURES].iloc[[-1]])[0, 1] * 100
                                     if ok else np.nan)
         rows.append(row)
-    t = pd.DataFrame(rows)
+    return pd.DataFrame(rows)
 
-    c = st.columns(4)
-    c[0].metric("Rose on the last day", f"{(t['1 day %'] > 0).sum()} of {len(t)}")
-    c[1].metric("Average change", f"{t['1 day %'].mean():+.2f}%")
+
+def _overview_rest(t: pd.DataFrame) -> None:
     best, worst = t.loc[t["1 day %"].idxmax()], t.loc[t["1 day %"].idxmin()]
-    c[2].metric("Largest rise", best["Stock"], f"{best['1 day %']:+.2f}%")
-    c[3].metric("Largest fall", worst["Stock"], f"{worst['1 day %']:+.2f}%")
+    avg = t["1 day %"].mean()
+    tone = lambda v: "good" if v >= 0 else "bad"  # noqa: E731
+    ui.kpis([("Rose on the last day", f"{(t['1 day %'] > 0).sum()} of {len(t)}", "stocks up"),
+             ("Average change", f"{avg:+.2f}%", "equal weight", tone(avg)),
+             ("Largest rise", best["Stock"], f"{best['1 day %']:+.2f}%", tone(best["1 day %"])),
+             ("Largest fall", worst["Stock"], f"{worst['1 day %']:+.2f}%", tone(worst["1 day %"]))])
 
+    t = t.assign(**{"1 month": [f"{v:+.1f}%" for v in t["1 month %"]]})
     fig = px.treemap(t, path=[px.Constant("12 stocks"), "Sector", "Stock"], values=[1] * len(t),
-                     color="1 month %", color_continuous_scale=[RED, "#30363d", GREEN],
-                     color_continuous_midpoint=0)
-    fig.update_traces(hovertemplate="%{label}<br>1 month: %{color:.1f}%<extra></extra>",
-                      root_color="#161b22")
-    fig.update_layout(title="Change over the last 20 trading days, by sector")
-    st.plotly_chart(dark(fig, 380), width="stretch")
+                     color="1 month %", color_continuous_scale=[RED, "#1E293B", GREEN],
+                     color_continuous_midpoint=0, custom_data=["1 month"])
+    fig.update_traces(hovertemplate="%{label}<br>1 month: %{customdata[0]}<extra></extra>",
+                      texttemplate="<b>%{label}</b><br>%{customdata[0]}", root_color=ui.SURFACE,
+                      marker=dict(line=dict(color=ui.BG, width=2)))
+    fig.update_layout(coloraxis_colorbar=dict(title="1 month %", thickness=12))
+    st.plotly_chart(ui.style(fig, 400, "Change over the last 20 trading days, by sector"), width="stretch")
 
-    fmt = {c: "{:,.2f}" for c in t.columns if t[c].dtype.kind == "f"}
-    st.dataframe(t.style.format(fmt, na_rep="-"), hide_index=True, width="stretch", height=460)
+    ui.section("All stocks", "price, recent moves and the model's probability of a rise")
+    num = st.column_config.NumberColumn
+    st.dataframe(t.drop(columns="1 month"), hide_index=True, width="stretch", height=470, column_config={
+        "Price (PKR)": num(format="%.2f"), "1 day %": num(format="%+.2f%%"),
+        "1 month %": num(format="%+.1f%%"), "RSI": num(format="%.0f"),
+        "P(up) 1d %": num("P(up) next day", format="%.1f%%"),
+        "P(up) 7d %": num("P(up) 7 days", format="%.1f%%"),
+        "Last 60 days": st.column_config.LineChartColumn("Last 60 days", width="medium")})
     st.caption("P(up) is the model's probability of a rise. The stocks are not ranked by it on purpose: "
                "in testing the model did not reliably beat a simple rule, so a ranking would be "
                "a recommendation the evidence does not support.")
-    st.download_button("Download this table (CSV)", t.to_csv(index=False).encode(),
+    st.download_button("⬇️ Download this table (CSV)", t.drop(columns=["Last 60 days", "1 month"]).to_csv(index=False).encode(),
                        "psx_overview.csv", "text/csv")
 
 
 # ================================================================ compare
 def page_compare(get_prices) -> None:
-    st.markdown("## ⚖️ Compare stocks and risk")
+    ui.page_header("⚖️", "Compare stocks and risk", "Pick two to six stocks to compare growth, risk "
+                   "and how closely they move together.")
     picks = st.multiselect("Stocks", list(NAMES.values()), default=["OGDC", "HBL", "LUCK", "SYS"],
                            max_selections=6)
     days = st.select_slider("Period (calendar days)", [180, 365, 600], value=365)
@@ -128,8 +138,8 @@ def page_compare(get_prices) -> None:
     fig = go.Figure()
     for n in closes:
         fig.add_trace(go.Scatter(x=closes.index, y=analytics.rebased(closes)[n], name=n))
-    fig.update_layout(title="Growth of PKR 100", yaxis_title="PKR")
-    st.plotly_chart(dark(fig, 420), width="stretch")
+    fig.update_layout(yaxis_title="PKR", hovermode="x unified")
+    st.plotly_chart(ui.style(fig, 430, "Growth of PKR 100"), width="stretch")
 
     rets = closes.pct_change().dropna()
     risk = pd.DataFrame({n: analytics.performance(rets[n]) for n in closes}).T
@@ -139,7 +149,7 @@ def page_compare(get_prices) -> None:
                          "Worst day %": risk["worst_day"] * 100,
                          "1-day VaR 95% (%)": risk["var95"] * 100,
                          "Days up %": risk["up_days"] * 100})
-    st.markdown("#### Risk table")
+    ui.section("Risk table", "measured over the chosen period")
     st.dataframe(show.style.format({c: "{:.1f}" for c in show.columns[1:]}), hide_index=True,
                  width="stretch")
     st.caption("**Volatility:** how much the price swings. **Largest fall:** the worst drop from a high. "
@@ -148,55 +158,56 @@ def page_compare(get_prices) -> None:
     c1, c2 = st.columns(2)
     with c1:
         hm = px.imshow(rets.corr(), text_auto=".2f", zmin=-1, zmax=1,
-                       color_continuous_scale=[RED, "#161b22", BLUE])
-        hm.update_layout(title="Do they move together? (correlation)")
-        st.plotly_chart(dark(hm, 380), width="stretch")
+                       color_continuous_scale=[RED, ui.SURFACE2, BLUE])
+        st.plotly_chart(ui.style(hm, 400, "Do they move together? (correlation)"), width="stretch")
     with c2:
         dd = go.Figure()
         for n in closes:
             dd.add_trace(go.Scatter(x=closes.index, y=analytics.drawdown(closes[n]) * 100, name=n))
-        dd.update_layout(title="Fall from the highest point so far (%)")
-        st.plotly_chart(dark(dd, 380), width="stretch")
+        st.plotly_chart(ui.style(dd, 400, "Fall from the highest point so far (%)"), width="stretch")
     st.caption("1 means two stocks always move together, 0 means they are unrelated. These figures "
                "describe the past only.")
 
 
 # ================================================================ backtest
 def page_backtest() -> None:
-    st.markdown("## 💸 Would it have made money?")
+    ui.page_header("💸", "Would it have made money?", "Accuracy is not profit. This replays the "
+                   "model's next-day predictions on days it had never seen.")
     if not analytics.BACKTEST_PATH.exists():
         st.error("Run `python scripts/run_backtest.py` first.")
         return
     daily = pd.read_csv(analytics.BACKTEST_PATH, index_col="Date", parse_dates=True)
-    st.markdown("Accuracy is not profit. This replays the model's **next-day predictions on days it had "
-                "never seen**: hold a stock when it says UP, hold cash when it says DOWN, with money spread "
-                "equally over the stocks. Move the slider to see what trading costs do.")
-    cost_pct = st.slider("Cost of each trade (%)", 0.0, 0.5, 0.15, 0.01,
+    ui.callout("Rule: hold a stock when the model says UP, hold cash when it says DOWN, with money spread "
+               "equally over the stocks. Move the sliders to see what trading costs and the period do.",
+               "info", "📐")
+    years = (int(daily.index[0].year), int(daily.index[-1].year))
+    s1, s2 = st.columns(2, gap="large")
+    cost_pct = s1.slider("Cost of each trade (%)", 0.0, 0.5, 0.15, 0.01,
                          help="Commission, taxes and price slippage, each time you buy or sell. "
                               "Set your own estimate.")
-    years = (int(daily.index[0].year), int(daily.index[-1].year))
-    y0, y1 = st.slider("Years", years[0], years[1], years)
+    y0, y1 = s2.slider("Years", years[0], years[1], years)
     d = daily[(daily.index.year >= y0) & (daily.index.year <= y1)]
     names = {"model": ("Follow the model", BLUE), "persistence": ("Repeat the last move", AMBER),
              "buy_hold": ("Buy and hold", GREY)}
-    cols, fig = st.columns(3), go.Figure()
+    fig, cards = go.Figure(), []
     nets = {n: analytics.net_returns(d, n, cost_pct / 100) for n in names}
-    for col, (n, (label, color)) in zip(cols, names.items()):
+    for n, (label, color) in names.items():
         p = analytics.performance(nets[n])
-        col.metric(label, f"{p['annual']*100:+.1f}% a year", f"largest fall {p['max_drawdown']*100:.0f}%",
-                   delta_color="off", delta_arrow="off")
+        cards.append((label, f"{p['annual']*100:+.1f}% / yr", f"largest fall {p['max_drawdown']*100:.0f}%"))
         fig.add_trace(go.Scatter(x=d.index, y=100 * (1 + nets[n]).cumprod(), name=label,
-                                 line=dict(color=color, width=2)))
-    fig.update_layout(title="Growth of PKR 100 (log scale)", yaxis=dict(type="log", dtick=1, tickformat=","))
-    st.plotly_chart(dark(fig, 460), width="stretch")
+                                 line=dict(color=color, width=2.2)))
+    ui.kpis(cards)
+    fig.update_layout(yaxis=dict(type="log", dtick=1, tickformat=","), hovermode="x unified")
+    st.plotly_chart(ui.style(fig, 470, "Growth of PKR 100 (log scale)"), width="stretch")
 
     be = analytics.break_even_cost(d, "model") * 100
     trades = d["model_turnover"].mean() * analytics.DAYS_PER_YEAR
     gap = analytics.performance(nets["model"])["annual"] - analytics.performance(nets["buy_hold"])["annual"]
-    st.info(f"At {cost_pct:.2f}% per trade, following the model gave **{gap*100:+.1f} points a year** against "
-            f"buy and hold. It trades each stock about **{trades:.0f} times a year**. Its average daily return "
-            + (f"falls below buy and hold once a trade costs more than about **{be:.3f}%**." if be > 0
-               else "is below buy and hold **even when trading is free**."))
+    ui.callout(f"At {cost_pct:.2f}% per trade, following the model gave <b>{gap*100:+.1f} points a year</b> "
+               f"against buy and hold. It trades each stock about <b>{trades:.0f} times a year</b>. Its average "
+               "daily return " + (f"falls below buy and hold once a trade costs more than about <b>{be:.3f}%</b>."
+                                  if be > 0 else "is below buy and hold <b>even when trading is free</b>."),
+               "good" if gap >= 0 else "warn", "💡")
     with st.expander("What this test leaves out"):
         st.markdown("- It assumes you can trade at the same closing price the prediction used, which is "
                     "**too generous** to the model.\n- Cash earns nothing and dividends are in the adjusted "
@@ -223,9 +234,9 @@ def _new_round(get_prices) -> dict:
 
 
 def page_game(get_prices) -> None:
-    st.markdown("## 🎮 Can you beat the market?")
-    st.markdown("You see 60 real trading days of a hidden stock. **Will it be higher 7 trading days "
-                "later?** Try 10 rounds. This shows how hard the problem is.")
+    ui.page_header("🎮", "Can you beat the market?", "You see 60 real trading days of a hidden stock. "
+                   "<b>Will it be higher 7 trading days later?</b> Try 10 rounds: it shows how hard the "
+                   "problem is.")
     s = st.session_state
     s.setdefault("game", {"right": 0, "played": 0, "answered": None, "round": None})
     g = s["game"]
@@ -244,17 +255,19 @@ def page_game(get_prices) -> None:
     def next_round() -> None:
         g["round"], g["answered"] = None, None
 
-    c = st.columns(3)
-    c[0].metric("Your score", f"{g['right']} / {g['played']}")
-    c[1].metric("A coin flip", "50%")
-    c[2].metric("My 7-day model", st.session_state.get("acc7", "-"), "in testing", delta_color="off",
-                delta_arrow="off")
-    fig = go.Figure(go.Scatter(y=r["prices"], x=list(range(-60, 1)), line=dict(color=BLUE, width=2)))
-    fig.update_layout(title="Hidden stock (start = 100)", xaxis_title="Trading days before today")
-    st.plotly_chart(dark(fig, 360), width="stretch")
+    share = f"{g['right'] / g['played'] * 100:.0f}% right" if g["played"] else "no rounds yet"
+    ui.kpis([("Your score", f"{g['right']} / {g['played']}", share),
+             ("A coin flip", "50%", "pure chance"),
+             ("My 7-day model", st.session_state.get("acc7", "-"), "in testing")])
+    fig = go.Figure(go.Scatter(y=r["prices"], x=list(range(-60, 1)), line=dict(color=BLUE, width=2.5),
+                               fill="tozeroy", fillcolor="rgba(59,130,246,0.08)"))
+    fig.add_vline(x=0, line_dash="dot", line_color=AMBER, annotation_text="today", annotation_position="top left")
+    fig.update_layout(xaxis_title="Trading days before today",
+                      yaxis=dict(range=[min(r["prices"]) * 0.97, max(r["prices"]) * 1.03]))
+    st.plotly_chart(ui.style(fig, 360, "Hidden stock (start = 100)"), width="stretch")
     if g["answered"] is None:
         a, b = st.columns(2)
-        a.button("📈 Higher", width="stretch", on_click=answer, args=(True,))
+        a.button("📈 Higher", width="stretch", type="primary", on_click=answer, args=(True,))
         b.button("📉 Not higher", width="stretch", on_click=answer, args=(False,))
     else:
         good = g["answered"] == r["up"]
@@ -303,7 +316,8 @@ GLOSSARY = {
 
 
 def page_learn() -> None:
-    st.markdown("## 📚 Learn")
+    ui.page_header("📚", "Learn", "Six questions on honest data science, and a glossary of the terms "
+                   "used in this app.")
     t1, t2 = st.tabs(["Quiz", "Glossary"])
     with t1:
         with st.form("quiz"):

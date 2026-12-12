@@ -13,6 +13,7 @@ What this app does
 
 It is an educational tool and not investment advice. The models are trained
 by scripts/run_pipeline.py; this file only loads and displays them.
+Shared styling lives in ui.py; the other pages in dashboard_pages.py.
 """
 
 from __future__ import annotations
@@ -29,28 +30,18 @@ import streamlit as st
 from plotly.subplots import make_subplots
 
 import dashboard_pages as pages
+import ui
 from psx_insight import config, data, explain, monitoring
 from psx_insight.features import add_indicators
 from psx_insight.patterns import detect_patterns, get_pattern_summary
+from ui import AMBER, BLUE, GREEN, GREY, RED, VIOLET
 
-GREEN, RED, AMBER, BLUE, GREY = "#2ea043", "#f85149", "#f0883e", "#388bfd", "#8b949e"
 FIG_DIR = config.REPORT_DIR / "figures"
 
 # ================================================================ page setup
 st.set_page_config(page_title="PSX Insight", page_icon="📈", layout="wide",
                    initial_sidebar_state="expanded")
-st.markdown("""
-<style>
-.stApp{background-color:#0e1117;}
-[data-testid="stSidebar"]{background-color:#161b22;border-right:1px solid #30363d;}
-[data-testid="stMetric"]{background-color:#161b22;border:1px solid #30363d;border-radius:12px;padding:12px;}
-.stTabs [data-baseweb="tab-list"]{background-color:#161b22;border-radius:8px;padding:4px;}
-.stTabs [aria-selected="true"]{background-color:#1f6feb;color:#ffffff;}
-.stButton button,.stDownloadButton button{background:linear-gradient(135deg,#1f6feb,#388bfd);color:white;border:none;
-  border-radius:8px;font-weight:600;}
-.card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:18px;}
-.muted{color:#8b949e;font-size:12px;}
-</style>""", unsafe_allow_html=True)
+ui.inject_css()
 
 
 # ================================================================ loading
@@ -116,6 +107,8 @@ def beats_baseline(meta: dict) -> bool:
 
 BASELINE_NAMES = {"majority": "always predict the most common direction",
                   "persistence": "repeat the last move", "always_up": "always predict UP"}
+BASELINE_SHORT = {"majority": "Most common direction", "persistence": "Repeat the last move",
+                  "always_up": "Always UP"}
 
 
 # ================================================================ prediction
@@ -137,35 +130,42 @@ def horizon_card(h: int, pred: dict, meta: dict, price: float, vol20: float) -> 
     ok = beats_baseline(meta)
     # Colour is a claim: green/red only if the model has been shown to beat the baseline.
     col = (GREEN if up else RED) if ok else GREY
+    head = (GREEN if up else RED) if ok else "#E2E8F0"
     band = vol20 * np.sqrt(h)
     lo, hi = price * (1 - band), price * (1 + band)
-    verdict = (f"<span style='color:{GREEN}'>beats baseline ({p_text(wf['paired_vs_baseline']['p_value'])})</span>"
-               if ok else
-               f"<span style='color:{AMBER}'>NOT shown to beat the baseline</span>")
-    st.markdown(f"""<div class='card' style='border:1px solid {col};'>
-      <p class='muted' style='margin:0;text-transform:uppercase;'>{meta['label']}</p>
-      <h2 style='color:{col if ok else "#e6edf3"};margin:6px 0;'>Leans {pred['direction']}</h2>
-      <p style='color:#fff;margin:0;font-size:15px;'>Probability of UP: <b>{pred['p_up']*100:.1f}%</b></p>
-      <p class='muted' style='margin:8px 0 0;'>Typical range (±1 σ, 68%): PKR {lo:,.2f} – {hi:,.2f}<br>
-      In testing, the real price fell inside this range {meta['range_coverage']['observed']*100:.0f}% of the time.</p>
-      <hr style='border-color:#30363d;margin:10px 0;'>
-      <p class='muted' style='margin:0;'><b style='color:#fff'>Track record</b> (walk-forward,
-      {wf['test_period'][0]} to {wf['test_period'][1]}, {wf['test_rows']:,} predictions)<br>
-      Accuracy {wf['accuracy']*100:.1f}% (95% CI {wf['acc_ci'][0]*100:.1f}–{wf['acc_ci'][1]*100:.1f}%)<br>
-      Best baseline ({BASELINE_NAMES[wf['best_baseline']]}): {wf['baseline_accuracy']*100:.1f}%<br>
-      {verdict}</p></div>""", unsafe_allow_html=True)
+    verdict = (ui.badge(f"Beats the simple rule ({p_text(wf['paired_vs_baseline']['p_value'])})", "good")
+               if ok else ui.badge("Not shown to beat a simple rule", "warn"))
+    st.markdown(f"""<div class='card' style='border-color:{col}88'>
+      <div style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'>
+        <span class='eyebrow' style='color:#94A3B8'>{ui.esc(meta['label'])}</span>{verdict}</div>
+      <div style='display:flex;justify-content:space-between;align-items:baseline;margin-top:6px'>
+        <span style='font-size:28px;font-weight:700;color:{head}'>Leans {pred['direction']}
+          {'▲' if up else '▼'}</span>
+        <span style='color:#CBD5E1'><b style='font-size:22px;color:#fff'>{pred['p_up']*100:.1f}%</b>
+          chance of a rise</span></div>
+      {ui.gauge(pred['p_up'], col)}
+      <p class='muted' style='margin:10px 0 0'>Typical range (±1σ): <b style='color:#E2E8F0'>
+        PKR {lo:,.2f} – {hi:,.2f}</b>. In testing, the price ended inside this range
+        {meta['range_coverage']['observed']*100:.0f}% of the time.</p>
+      <hr style='margin:12px 0'>
+      <div style='display:grid;grid-template-columns:1fr 1fr;gap:10px'>
+        <div><div class='muted'>Tested accuracy</div><b style='color:#fff;font-size:18px'>
+          {wf['accuracy']*100:.1f}%</b><div class='muted'>95% CI {wf['acc_ci'][0]*100:.1f}–{wf['acc_ci'][1]*100:.1f}%</div></div>
+        <div><div class='muted'>Simple rule ({BASELINE_SHORT[wf['best_baseline']].lower()})</div>
+          <b style='color:#fff;font-size:18px'>{wf['baseline_accuracy']*100:.1f}%</b>
+          <div class='muted'>{wf['test_rows']:,} test predictions</div></div>
+      </div></div>""", unsafe_allow_html=True)
 
 
 def explanation_chart(contrib: pd.Series, title: str) -> go.Figure:
     top = contrib.head(8)[::-1]
     fig = go.Figure(go.Bar(
         x=top.values, y=[config.FEATURE_LABELS[f] for f in top.index], orientation="h",
-        marker_color=[GREEN if v > 0 else RED for v in top.values]))
-    fig.update_layout(title=title, height=330, paper_bgcolor="#0e1117", plot_bgcolor="#0e1117",
-                      font=dict(color=GREY), margin=dict(l=10, r=10, t=40, b=10),
-                      xaxis_title="Push towards DOWN (−) or UP (+), log-odds")
-    fig.update_xaxes(gridcolor="#21262d", zeroline=True, zerolinecolor="#8b949e")
-    return fig
+        marker=dict(color=[GREEN if v > 0 else RED for v in top.values], cornerradius=4),
+        hovertemplate="%{y}: %{x:+.3f}<extra></extra>"))
+    fig.update_xaxes(zeroline=True, zerolinecolor="#94A3B8",
+                     title="← pushes towards DOWN   ·   pushes towards UP →")
+    return ui.style(fig, 340, title)
 
 
 def plain_reasons(contrib: pd.Series, feats: pd.Series) -> list[str]:
@@ -178,54 +178,53 @@ def plain_reasons(contrib: pd.Series, feats: pd.Series) -> list[str]:
 
 
 # ================================================================ charts
-def dark(fig: go.Figure, height: int) -> go.Figure:
-    fig.update_layout(paper_bgcolor="#0e1117", plot_bgcolor="#0e1117", font=dict(color=GREY),
-                      height=height, margin=dict(l=10, r=10, t=50, b=10),
-                      xaxis_rangeslider_visible=False,
-                      legend=dict(bgcolor="#161b22", bordercolor="#30363d", borderwidth=1))
-    fig.update_xaxes(gridcolor="#21262d")
-    fig.update_yaxes(gridcolor="#21262d")
-    return fig
-
-
 def price_chart(df: pd.DataFrame, name: str) -> go.Figure:
-    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.05,
-                        row_heights=[0.75, 0.25])
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.04,
+                        row_heights=[0.76, 0.24])
     fig.add_trace(go.Candlestick(x=df.index, open=df["Open"], high=df["High"], low=df["Low"],
                                  close=df["Close"], name="Price", increasing_line_color=GREEN,
-                                 decreasing_line_color=RED), row=1, col=1)
-    for col, color in [("SMA_20", AMBER), ("SMA_50", "#a371f7")]:
+                                 decreasing_line_color=RED, increasing_fillcolor=GREEN,
+                                 decreasing_fillcolor=RED), row=1, col=1)
+    for col, color in [("SMA_20", AMBER), ("SMA_50", VIOLET)]:
         fig.add_trace(go.Scatter(x=df.index, y=df[col], name=col.replace("_", " "),
-                                 line=dict(color=color, width=1.2)), row=1, col=1)
+                                 line=dict(color=color, width=1.5)), row=1, col=1)
     fig.add_trace(go.Scatter(x=df.index, y=df["BB_Upper"], line=dict(color=BLUE, width=1, dash="dot"),
-                             showlegend=False), row=1, col=1)
+                             showlegend=False, hoverinfo="skip"), row=1, col=1)
     fig.add_trace(go.Scatter(x=df.index, y=df["BB_Lower"], name="Bollinger bands", fill="tonexty",
-                             fillcolor="rgba(56,139,253,0.05)",
+                             fillcolor="rgba(59,130,246,0.07)", hoverinfo="skip",
                              line=dict(color=BLUE, width=1, dash="dot")), row=1, col=1)
-    fig.add_trace(go.Bar(x=df.index, y=df["Volume"], name="Volume", opacity=0.6,
+    fig.add_trace(go.Bar(x=df.index, y=df["Volume"], name="Volume", opacity=0.55, showlegend=False,
                          marker_color=[GREEN if c >= o else RED for c, o in zip(df["Close"], df["Open"])]),
                   row=2, col=1)
-    fig.update_layout(title=f"{name}: price, moving averages and volume")
-    return dark(fig, 550)
+    fig.update_yaxes(title_text="PKR", row=1, col=1)
+    fig.update_yaxes(title_text="Volume", row=2, col=1)
+    fig.update_xaxes(rangebreaks=[dict(bounds=["sat", "mon"])])
+    return ui.style(fig, 560, f"{name}: price, moving averages and volume")
 
 
 def indicator_chart(df: pd.DataFrame) -> go.Figure:
-    fig = make_subplots(rows=3, cols=1, shared_xaxes=True, vertical_spacing=0.08,
-                        subplot_titles=["RSI (14)", "MACD", "Stochastic"])
-    fig.add_trace(go.Scatter(x=df.index, y=df["RSI_14"], name="RSI", line=dict(color="#a371f7")), 1, 1)
+    fig = make_subplots(rows=3, cols=1, shared_xaxes=True, vertical_spacing=0.09,
+                        subplot_titles=["RSI (14): above 70 overbought, below 30 oversold", "MACD",
+                                        "Stochastic: above 80 overbought, below 20 oversold"])
+    fig.add_hrect(y0=30, y1=70, fillcolor="rgba(148,163,184,0.06)", line_width=0, row=1, col=1)
+    fig.add_trace(go.Scatter(x=df.index, y=df["RSI_14"], name="RSI", line=dict(color=VIOLET, width=2)), 1, 1)
     for y, c in [(70, RED), (30, GREEN)]:
-        fig.add_hline(y=y, line_dash="dash", line_color=c, row=1, col=1)
-    fig.add_trace(go.Scatter(x=df.index, y=df["MACD"], name="MACD", line=dict(color=BLUE)), 2, 1)
-    fig.add_trace(go.Scatter(x=df.index, y=df["MACD_Signal"], name="Signal", line=dict(color=AMBER)), 2, 1)
-    fig.add_trace(go.Bar(x=df.index, y=df["MACD_Hist"], name="Histogram", opacity=0.7,
+        fig.add_hline(y=y, line_dash="dash", line_color=c, opacity=.7, row=1, col=1)
+    fig.add_trace(go.Bar(x=df.index, y=df["MACD_Hist"], name="Histogram", opacity=0.6,
                          marker_color=[GREEN if v >= 0 else RED for v in df["MACD_Hist"]]), 2, 1)
-    fig.add_trace(go.Scatter(x=df.index, y=df["Stoch_K"], name="%K", line=dict(color="#58a6ff")), 3, 1)
+    fig.add_trace(go.Scatter(x=df.index, y=df["MACD"], name="MACD", line=dict(color=BLUE, width=2)), 2, 1)
+    fig.add_trace(go.Scatter(x=df.index, y=df["MACD_Signal"], name="Signal", line=dict(color=AMBER)), 2, 1)
+    fig.add_trace(go.Scatter(x=df.index, y=df["Stoch_K"], name="%K", line=dict(color="#22D3EE")), 3, 1)
     fig.add_trace(go.Scatter(x=df.index, y=df["Stoch_D"], name="%D", line=dict(color=AMBER, dash="dash")), 3, 1)
     for y, c in [(80, RED), (20, GREEN)]:
-        fig.add_hline(y=y, line_dash="dash", line_color=c, row=3, col=1)
+        fig.add_hline(y=y, line_dash="dash", line_color=c, opacity=.7, row=3, col=1)
     fig.update_yaxes(range=[0, 100], row=1, col=1)
     fig.update_yaxes(range=[0, 100], row=3, col=1)
-    return dark(fig, 600)
+    fig.update_annotations(font=dict(size=13, color="#CBD5E1"), x=0, xanchor="left")
+    fig.update_xaxes(rangebreaks=[dict(bounds=["sat", "mon"])])
+    fig = ui.style(fig, 640)
+    fig.update_layout(margin=dict(t=40), legend=dict(y=-0.06))
+    return fig
 
 
 def pattern_chart(df: pd.DataFrame, p: dict, name: str) -> go.Figure:
@@ -238,7 +237,7 @@ def pattern_chart(df: pd.DataFrame, p: dict, name: str) -> go.Figure:
                                    decreasing_line_color=RED, showlegend=False))
     levels = [("resistance", "Resistance", RED, "dash"), ("support", "Support", GREEN, "dash"),
               ("neckline", "Neckline", AMBER, "dot"), ("target", "Measured-move level", color, "dash"),
-              ("stop_loss", "Pattern fails beyond", "#a371f7", "dot")]
+              ("stop_loss", "Pattern fails beyond", VIOLET, "dot")]
     drawn = set()
     for key, label, c, dash in levels:
         v = pos.get(key)
@@ -254,39 +253,38 @@ def pattern_chart(df: pd.DataFrame, p: dict, name: str) -> go.Figure:
                         ("right_shoulder_date", "right_shoulder_price", "R shoulder")]:
         if dk in pos:
             fig.add_annotation(x=pos[dk], y=pos[pk], text=lbl, showarrow=True, arrowhead=2,
-                               arrowcolor=color, font=dict(color=color), bgcolor="#1c2128")
-    fig.update_layout(title=f"{name}: {p['name']}")
-    return dark(fig, 420)
+                               arrowcolor=color, font=dict(color=color), bgcolor=ui.SURFACE2)
+    fig.update_xaxes(rangebreaks=[dict(bounds=["sat", "mon"])])
+    return ui.style(fig, 420, f"{name}: {p['name']}")
 
 
-# ================================================================ tabs
+# ================================================================ stock tabs
 def tab_why(results: dict, arts: dict, feats_row: pd.Series) -> None:
-    st.markdown("Each chart shows which indicators pushed the **Logistic Regression** member "
-                "towards UP or DOWN, compared with an average day in the training data. "
-                "The other two members (Random Forest, Gradient Boosting) are shown as votes.")
+    ui.callout("Each chart shows which indicators pushed the <b>Logistic Regression</b> member towards UP "
+               "or DOWN, compared with an average day in the training data. The other two members are "
+               "shown as votes.", "info", "🧠")
+    names = {"lr": "Logistic Regression", "rf": "Random Forest", "gb": "Gradient Boosting"}
     for h, r in results.items():
-        st.markdown(f"#### {config.HORIZONS[h]}")
-        c1, c2 = st.columns([3, 2])
+        ui.section(config.HORIZONS[h], f"leans {r['direction']} · {r['p_up']*100:.1f}% chance of a rise")
+        c1, c2 = st.columns([3, 2], gap="large")
         with c1:
-            st.plotly_chart(explanation_chart(r["contrib"], "Why the model leans this way"),
-                            width="stretch")
+            st.plotly_chart(explanation_chart(r["contrib"], "What pushed the forecast"), width="stretch")
         with c2:
             st.markdown("**Top reasons**")
             for line in plain_reasons(r["contrib"], feats_row):
                 st.markdown(f"- {line}")
-            st.markdown("**Member votes (probability of UP)**")
-            names = {"lr": "Logistic Regression", "rf": "Random Forest", "gb": "Gradient Boosting"}
+            st.markdown("**How each model voted** (chance of a rise)")
             for k, v in r["members"].items():
                 st.progress(min(max(v, 0.0), 1.0), text=f"{names[k]}: {v*100:.1f}% "
                             f"(weight {config.ENSEMBLE_WEIGHTS[k]:.0%})")
             imp = pd.Series(arts[h]["meta"]["global_importance"]).head(5)
-            st.markdown("**Most important features overall** (permutation importance)")
-            st.markdown(", ".join(config.FEATURE_LABELS[f] for f in imp.index))
+            st.markdown("**Most important features overall**")
+            st.markdown(" ".join(ui.badge(config.FEATURE_LABELS[f], "info") for f in imp.index),
+                        unsafe_allow_html=True)
 
 
 def tab_signals(ind: pd.Series) -> None:
-    st.caption("Textbook readings of each indicator. These are rules of thumb, not tested "
-               "predictions; the model above is what was evaluated.")
+    ui.section("Indicator readings", "textbook rules of thumb, not tested predictions")
     price = ind["Close"]
     rows = [
         ("RSI (14)", f"{ind['RSI_14']:.1f}",
@@ -310,56 +308,22 @@ def tab_signals(ind: pd.Series) -> None:
 def tab_patterns(df: pd.DataFrame, name: str) -> None:
     pats = detect_patterns(df, window=60)
     summ = get_pattern_summary(pats)
-    st.info("Success rates shown below are **reported in the literature for US stocks** "
-            "(Bulkowski, 2005; Nison, 1991). This project did not measure them on PSX data. "
-            "The levels are geometric measurements, not buy or sell advice.")
+    ui.callout("Success rates below are <b>reported in the literature for US stocks</b> (Bulkowski, 2005; "
+               "Nison, 1991). This project did not measure them on PSX data. The levels are geometric "
+               "measurements, not buy or sell advice.", "warn", "⚠️")
     st.markdown(f"**{summ['summary_text']}**")
     if not pats:
         st.write("No pattern found in the last 60 trading days.")
     for p in pats:
-        st.markdown(f"#### {p['icon']} {p['name']} · {p['type']} · {p['signal'].lower()} "
-                    f"· literature rate {p['literature_rate']}")
+        ui.section(f"{p['icon']} {p['name']}", f"{p['type']} · {p['signal'].lower()} · "
+                   f"literature rate {p['literature_rate']}")
         st.plotly_chart(pattern_chart(df, p, name), width="stretch")
         st.markdown(f"{p['description']}  \n{p['what_it_means']}  \n*Source: {p['source']}*")
 
 
-def tab_evaluation(arts: dict) -> None:
-    st.markdown("These results come from **walk-forward validation**: the model was retrained every "
-                "quarter using only past data and tested on the following quarter, across "
-                f"{len(next(iter(arts.values()))['meta']['stocks'])} stocks. It is the honest "
-                "estimate of how the model would have done in real time.")
-    for h, a in arts.items():
-        wf = a["meta"]["walk_forward"]
-        pv = wf["paired_vs_baseline"]
-        st.markdown(f"#### {a['meta']['label']}")
-        c = st.columns(4)
-        c[0].metric("Model accuracy", f"{wf['accuracy']*100:.1f}%",
-                    f"95% CI {wf['acc_ci'][0]*100:.1f}–{wf['acc_ci'][1]*100:.1f}", delta_color="off", delta_arrow="off")
-        c[1].metric("Best baseline", f"{wf['baseline_accuracy']*100:.1f}%", wf["best_baseline"],
-                    delta_color="off", delta_arrow="off")
-        c[2].metric("Balanced accuracy", f"{wf['balanced_accuracy']*100:.1f}%")
-        c[3].metric("Model minus baseline", f"{pv['diff']*100:+.1f} points",
-                    f"95% CI {pv['ci'][0]*100:+.1f} to {pv['ci'][1]*100:+.1f}", delta_color="off", delta_arrow="off")
-        sig = "significant" if pv["p_value"] < config.ALPHA else "not statistically significant"
-        ch = wf["paired_vs_chance"]
-        st.caption(f"Against the best baseline the difference is {sig} ({p_text(pv['p_value'])}). "
-                   f"Against a coin flip the model is {ch['diff']*100:+.1f} points ({p_text(ch['p_value'])}).")
-        path = config.REPORT_DIR / f"overall_h{h}.csv"
-        if path.exists():
-            t = pd.read_csv(path)
-            st.dataframe(t.style.format({c: "{:.3f}" for c in t.columns if t[c].dtype.kind == "f"}),
-                         hide_index=True, width="stretch")
-    for fig, cap in [("fig1_accuracy_vs_baselines.png", "Accuracy with 95% confidence intervals"),
-                     ("fig2_sector_and_period.png", "Results by sector and by year"),
-                     ("fig3_leakage_experiment.png", "How evaluation mistakes inflate accuracy"),
-                     ("fig5_calibration.png", "Calibration of predicted probabilities")]:
-        if (FIG_DIR / fig).exists():
-            st.image(str(FIG_DIR / fig), caption=cap)
-
-
 def tab_monitoring(arts: dict, ticker: str, feats: pd.DataFrame) -> None:
-    st.markdown("**Prediction audit log.** Every prediction shown in this app is saved with the "
-                "model version. After the horizon passes, it is checked against the real price.")
+    ui.callout("<b>Prediction audit log.</b> Every prediction shown in this app is saved with the model "
+               "version. After the horizon passes, it is checked against the real price.", "info", "🛰️")
     if st.button("Check logged predictions against real prices"):
         log = monitoring.read_log()
         prices = {t: get_prices(t)[0] for t in log["ticker"].dropna().unique()}
@@ -372,27 +336,99 @@ def tab_monitoring(arts: dict, ticker: str, feats: pd.DataFrame) -> None:
         st.write("No predictions logged yet.")
     else:
         done = log.dropna(subset=["correct"])
-        c = st.columns(3)
-        c[0].metric("Logged predictions", len(log))
-        c[1].metric("Checked so far", len(done))
+        items = [("Logged predictions", f"{len(log):,}", "saved on this computer"),
+                 ("Checked so far", f"{len(done):,}", "horizon has passed")]
         if len(done):
-            c[2].metric("Live accuracy", f"{done['correct'].astype(float).mean()*100:.1f}%",
-                        f"n={len(done)}; too few to judge" if len(done) < 100 else f"n={len(done)}",
-                        delta_color="off", delta_arrow="off")
-        st.dataframe(log.sort_values("logged_utc", ascending=False), hide_index=True, width="stretch")
+            items.append(("Live accuracy", f"{done['correct'].astype(float).mean()*100:.1f}%",
+                          f"n = {len(done)}; too few to judge" if len(done) < 100 else f"n = {len(done)}",
+                          "warn" if len(done) < 100 else "neutral"))
+        ui.kpis(items)
+        st.dataframe(log.sort_values("logged_utc", ascending=False), hide_index=True, width="stretch",
+                     height=280)
 
-    st.markdown("**Data drift** for this stock (last 60 trading days vs training data). "
-                "PSI below 0.10 is stable; above 0.25 is a major shift and a reason to retrain.")
+    ui.section("Data drift for this stock", "last 60 trading days vs training data")
+    st.caption("PSI below 0.10 is stable; above 0.25 is a major shift and a reason to retrain.")
     h0 = next(iter(arts))
     recent = feats[config.FEATURES].dropna().tail(60)
     st.dataframe(monitoring.drift_table(arts[h0]["meta"]["drift_edges"], recent)
                  .style.format({"psi": "{:.3f}"}), hide_index=True, width="stretch")
 
 
+# ================================================================ project page
+def tab_evaluation(arts: dict) -> None:
+    ui.callout("These results come from <b>walk-forward validation</b>: the model was retrained every "
+               "quarter using only past data and tested on the following quarter, across "
+               f"{len(next(iter(arts.values()))['meta']['stocks'])} stocks. It is the honest estimate "
+               "of how the model would have done in real time.", "info", "🧪")
+    for h, a in arts.items():
+        wf = a["meta"]["walk_forward"]
+        pv = wf["paired_vs_baseline"]
+        ch = wf["paired_vs_chance"]
+        sig = pv["p_value"] < config.ALPHA
+        ui.section(a["meta"]["label"], f"{wf['test_period'][0]} to {wf['test_period'][1]}")
+        ui.kpis([
+            ("Model accuracy", f"{wf['accuracy']*100:.1f}%",
+             f"95% CI {wf['acc_ci'][0]*100:.1f}–{wf['acc_ci'][1]*100:.1f}%"),
+            ("Best simple rule", f"{wf['baseline_accuracy']*100:.1f}%", BASELINE_SHORT[wf["best_baseline"]]),
+            ("Model minus rule", f"{pv['diff']*100:+.1f} pts",
+             f"{p_text(pv['p_value'])} · {'significant' if sig else 'not significant'}",
+             "good" if sig and pv["diff"] > 0 else "warn"),
+            ("Against a coin flip", f"{ch['diff']*100:+.1f} pts", p_text(ch["p_value"])),
+        ])
+        path = config.REPORT_DIR / f"overall_h{h}.csv"
+        if path.exists():
+            with st.expander("Full table: every method and metric"):
+                t = pd.read_csv(path)
+                st.dataframe(t.style.format({c: "{:.3f}" for c in t.columns if t[c].dtype.kind == "f"}),
+                             hide_index=True, width="stretch")
+    ui.section("Figures from the report")
+    figs = [("fig1_accuracy_vs_baselines.png", "Accuracy with 95% confidence intervals"),
+            ("fig2_sector_and_period.png", "Results by sector and by year"),
+            ("fig3_leakage_experiment.png", "How evaluation mistakes inflate accuracy"),
+            ("fig5_calibration.png", "Calibration of predicted probabilities")]
+    cols = st.columns(2)
+    for i, (fig, cap) in enumerate(f for f in figs if (FIG_DIR / f[0]).exists()):
+        cols[i % 2].image(str(FIG_DIR / fig), caption=cap)
+
+
+def tab_tuning() -> None:
+    path = config.REPORT_DIR / "tuning" / "final_test.csv"
+    if not path.exists():
+        st.info("Run `python scripts/tuning_experiment.py` to create these results.")
+        return
+    ui.callout("Can better training make the forecast accurate? 42 model settings per horizon (Logistic "
+               "Regression, Random Forest, Gradient Boosting, an LSTM neural network; with and without 7 "
+               "market-wide features) were tuned on <b>2010–2019 only</b>, then tested <b>once</b> on "
+               "2020–2026.", "info", "🔬")
+    t = pd.read_csv(path)
+    names = {"tuned_best": "Best tuned model", "tuned_ensemble": "Tuned ensemble", "lstm": "LSTM neural network",
+             "current": "Current project model", "persistence": "Repeat the last move"}
+    for h, g in t.groupby("horizon"):
+        g = g.sort_values("accuracy", ascending=True)
+        colors = [ui.BRAND if m == "tuned_best" else BLUE if m == "current" else GREY for m in g["model"]]
+        # Dots, not bars: bars on a cut axis would exaggerate small differences.
+        fig = go.Figure(go.Scatter(
+            x=g["accuracy"] * 100, y=[names[m] for m in g["model"]], mode="markers+text",
+            marker=dict(color=colors, size=14, line=dict(color=ui.BG, width=2)),
+            error_x=dict(type="data", symmetric=False, array=(g["ci_high"] - g["accuracy"]) * 100,
+                         arrayminus=(g["accuracy"] - g["ci_low"]) * 100, color="#64748B", thickness=2),
+            text=[f"{a*100:.1f}%" for a in g["accuracy"]], textposition="top center",
+            hovertemplate="%{y}: %{x:.1f}%<extra></extra>"))
+        fig.add_vline(x=50, line_dash="dot", line_color="#94A3B8", annotation_text="coin flip",
+                      annotation_position="bottom right")
+        fig.update_xaxes(range=[46, 56], title="Accuracy on 2020–2026 (%), with 95% interval")
+        fig.update_yaxes(range=[-0.6, len(g) - 0.3])
+        st.plotly_chart(ui.style(fig, 300, config.HORIZONS[int(h)]), width="stretch")
+    best = t[(t["horizon"] == 1) & (t["model"] == "tuned_best")].iloc[0]
+    ui.callout(f"Next day: the best tuned model reached <b>{best['accuracy']*100:.1f}%</b>, "
+               f"{best['vs_current_points']:+.1f} points above the current model ({p_text(best['vs_current_p'])}, "
+               "not significant). After 0.15% trading costs it still earned less than buy-and-hold. Seven days: "
+               "no gain. <b>So the app keeps its current model</b> (decision log, entry 24).", "warn", "⚖️")
+
+
 def tab_practice() -> None:
     """How each idea taught in the course shows up in this project."""
-    st.markdown("**The six-step data science process** (Lecture 1): the responsibility at each step, "
-                "what this project does about it, and the file that proves it.")
+    ui.section("The six-step data science process", "Lecture 1: the responsibility at each step")
     st.dataframe(pd.DataFrame([
         ("1. Collection", "Legal, ethical, private", "Public prices only; no personal data; download hashed", "docs/DATA_PROTOCOL.md"),
         ("2. Cleaning", "Transparent, no manipulation", "Seven written rules; every change counted", "reports/cleaning_log.csv"),
@@ -401,21 +437,24 @@ def tab_practice() -> None:
         ("5. Deployment", "Monitored and accountable", "Every prediction logged; drift check; rollback plan", "docs/MONITORING_PLAN.md"),
         ("6. Storytelling", "Clear, never deceptive", "Accuracy and baseline beside every prediction", "This dashboard"),
     ], columns=["Step", "Responsibility", "What was done", "Evidence"]), hide_index=True, width="stretch")
-    st.markdown("**The four areas of professional responsibility**")
+    ui.section("The four areas of professional responsibility")
     st.dataframe(pd.DataFrame([
         ("Confidentiality", "No private or client data is used; the prediction log stays on this computer"),
         ("Competence", "Only methods the author can explain; an unexplained deep-learning model was dropped"),
         ("Intellectual property", "Open-source libraries listed; sources cited; price data not republished; MIT licence"),
         ("Computer misuse", "Public endpoints, slow request rate, no bypassing of logins or limits"),
     ], columns=["Area", "How it is met"]), hide_index=True, width="stretch")
-    st.markdown("**An ethical dilemma, and the decision.** The first version showed large BUY and SELL arrows. "
-                "They looked impressive, but the models had not been shown to beat a simple rule, so they could "
-                "have cost someone money. They were removed. *Who is affected?* came before *does it look good?*")
+    ui.callout("<b>An ethical dilemma, and the decision.</b> The first version showed large BUY and SELL "
+               "arrows. They looked impressive, but the models had not been shown to beat a simple rule, so "
+               "they could have cost someone money. They were removed. <i>Who is affected?</i> came before "
+               "<i>does it look good?</i>", "brand", "🧭")
 
 
 def tab_about(arts: dict) -> None:
     meta = next(iter(arts.values()))["meta"]
-    st.markdown(f"""
+    c1, c2 = st.columns(2, gap="large")
+    with c1:
+        st.markdown(f"""
 **Author.** Umar Qasim (Roll No. 100), individual semester project for Professional Practices
 (Data Science), Institute of Management Sciences, Peshawar. Instructor: Sir Arbab Waseem Abbas.
 
@@ -426,7 +465,9 @@ evaluation is done correctly. **Not investment advice**; do not use it to trade.
 Raw files are kept unchanged with a provenance record; every cleaning step is logged
 (`reports/cleaning_log.csv`). Training period {meta['train_period'][0]} to {meta['train_period'][1]},
 {len(meta['stocks'])} stocks.
-
+""")
+    with c2:
+        st.markdown(f"""
 **Model.** Weighted ensemble of Logistic Regression ({config.ENSEMBLE_WEIGHTS['lr']:.0%}),
 Random Forest ({config.ENSEMBLE_WEIGHTS['rf']:.0%}) and Gradient Boosting
 ({config.ENSEMBLE_WEIGHTS['gb']:.0%}); threshold fixed at {config.DECISION_THRESHOLD}.
@@ -436,87 +477,97 @@ Version `{meta['model_version']}`.
 figures describe the past test period only. Custom tickers outside the 12 studied stocks
 were never evaluated. Pattern success rates come from US literature, not PSX tests.
 
-**Documents.** README, model card (`docs/MODEL_CARD.md`), data protocol, decision log,
-ethics checklist, risk register and monitoring plan are in the `docs/` folder.
+**Documents.** README, model card, data protocol, decision log, ethics checklist, risk
+register, monitoring plan, requirements, design and test report are in the `docs/` folder.
 """)
 
 
-# ================================================================ main
-def main() -> None:
-    st.markdown("<h1 style='color:#fff;margin:0;font-size:28px;'>📈 PSX Insight</h1>"
-                "<p class='muted' style='font-size:14px;margin:2px 0 0;'>Pakistan Stock Exchange · "
-                "explainable, honestly evaluated direction forecasts (next day and 7 days)</p>",
-                unsafe_allow_html=True)
-    st.markdown("---")
+def page_project(arts: dict) -> None:
+    ui.page_header("📑", "Results and method",
+                   "How the model was tested, what it achieved, the tuning experiment, and how the "
+                   "course's professional-practice rules were applied.")
+    tabs = st.tabs(["🧪 Model results", "🔬 Tuning experiment", "🎓 Professional practice", "ℹ️ About"])
+    with tabs[0]:
+        tab_evaluation(arts)
+    with tabs[1]:
+        tab_tuning()
+    with tabs[2]:
+        tab_practice()
+    with tabs[3]:
+        tab_about(arts)
 
-    arts = load_artifacts()
-    if not arts:
-        st.error("No trained models found. Run `python scripts/run_pipeline.py` first.")
-        st.stop()
-    meta0 = next(iter(arts.values()))["meta"]
 
-    st.session_state["acc7"] = f"{arts[7]['meta']['walk_forward']['accuracy']*100:.1f}%" if 7 in arts else "-"
+# ================================================================ home page
+def page_home(arts: dict) -> None:
+    w1, w7 = (arts[h]["meta"]["walk_forward"] if h in arts else None for h in (1, 7))
+    rows = sum(a["meta"]["walk_forward"]["test_rows"] for a in arts.values())
+    ui.hero("Professional Practices · Data Science semester project",
+            "Can machine learning predict the Pakistan Stock Exchange?",
+            "An honest test on 12 PSX companies from 2010 to 2026. Every forecast is shown next to its "
+            "tested accuracy and a simple rule it must beat, with the reasons behind it.",
+            [("12 stocks · 5 sectors", "brand"), (f"{rows:,} tested predictions", "info"),
+             ("Walk-forward testing", "info"), ("Explainable", "info"), ("Not financial advice", "warn")])
+
+    ui.section("What the project found")
+    items = []
+    if w1:
+        items.append(("Next trading day", f"{w1['accuracy']*100:.1f}%",
+                      f"simple rule {w1['baseline_accuracy']*100:.1f}% · {p_text(w1['paired_vs_baseline']['p_value'])}"))
+    if w7:
+        items.append(("7 trading days", f"{w7['accuracy']*100:.1f}%",
+                      f"simple rule {w7['baseline_accuracy']*100:.1f}% · {p_text(w7['paired_vs_baseline']['p_value'])}"))
+    bt = config.REPORT_DIR / "backtest.json"
+    if bt.exists():
+        b = json.loads(bt.read_text())["by_cost"]["0.0015"]
+        items.append(("Trading on it, 0.15% cost", f"{b['model']['annual']*100:+.0f}% / yr",
+                      f"buy and hold {b['buy_hold']['annual']*100:+.0f}% / yr", "warn"))
+    tune = config.REPORT_DIR / "tuning" / "final_test.csv"
+    if tune.exists():
+        t = pd.read_csv(tune)
+        best = t[(t["horizon"] == 1) & (t["model"] == "tuned_best")].iloc[0]
+        items.append(("Best tuned model", f"{best['accuracy']*100:.1f}%",
+                      f"2020–2026 · vs current {p_text(best['vs_current_p'])}"))
+    ui.kpis(items)
+    ui.callout("<b>The answer:</b> price direction is only slightly predictable, and not reliably better "
+               "than a one-line rule. Reporting that plainly, with the evidence, is the point of the project.",
+               "brand", "💡")
+
+    ui.section("How it works")
+    ui.steps([("Collect and clean", "Daily prices from Yahoo Finance, 7 written cleaning rules, "
+                                    "share-split errors repaired."),
+              ("Build features", "17 scale-free indicators: returns, RSI, MACD, Bollinger, volume."),
+              ("Test honestly", "Train on the past, test on the next quarter, never shuffle. Compare "
+                                "with simple rules."),
+              ("Explain and monitor", "Show why each forecast leans UP or DOWN, log it, and check it later.")])
+
+    ui.section("Start here")
+    c = st.columns(4)
+    for col, (label, target, text) in zip(c, [
+            ("🔎 Analyse a stock", "🔎 Stock analysis", "Forecast, reasons and charts for one company"),
+            ("🌐 Market overview", "🌐 Market overview", "All 12 stocks on one screen"),
+            ("💸 Backtest", "💸 Backtest", "Would following it have made money?"),
+            ("🎮 Play the game", "🎮 Can you beat it?", "Can you predict better than a coin?")]):
+        with col:
+            st.button(label, key=f"go_{target}", width="stretch", type="primary",
+                      on_click=lambda t=target: st.session_state.update(nav=t))
+            st.caption(text)
+
+
+# ================================================================ stock page
+def page_stock(arts: dict) -> None:
     with st.sidebar:
-        page = st.radio("Go to", ["🔎 Stock analysis", "🌐 Market overview", "⚖️ Compare and risk",
-                                  "💸 Backtest", "🎮 Can you beat it?", "📚 Learn"])
-    if page != "🔎 Stock analysis":
-        with st.sidebar:
-            st.warning("Educational project. Not financial advice.")
-        if page == "🌐 Market overview":
-            pages.page_overview(get_prices, arts)
-        elif page == "⚖️ Compare and risk":
-            pages.page_compare(get_prices)
-        elif page == "💸 Backtest":
-            pages.page_backtest()
-        elif page == "🎮 Can you beat it?":
-            pages.page_game(get_prices)
-        else:
-            pages.page_learn()
-        return
-
-    with st.sidebar:
-        st.markdown("---")
-        st.markdown("### Stock")
-        labels = {f"{t.replace('.KA', '')} — {n}": t for t, (n, _) in config.STOCKS.items()}
-        choice = st.selectbox("Select stock", list(labels))
+        ui.nav_label("Stock")
+        labels = {f"{t.replace('.KA', '')} · {n}": t for t, (n, _) in config.STOCKS.items()}
+        choice = st.selectbox("Select stock", list(labels), key="stock_choice")
         custom = st.text_input("Custom ticker (not evaluated)", placeholder="e.g. TRG.KA")
-        ticker = custom.strip().upper() if custom.strip() else labels[choice]
-        name = ticker.replace(".KA", "")
         chart_days = st.slider("Chart history (trading days)", 30, 400, 180, 30)
-        go_btn = st.button("Analyze", width="stretch")
-        st.markdown("---")
-        st.markdown(f"<p class='muted'><b style='color:#fff'>Model</b> {meta0['model_version']}<br>"
-                    f"Trained on {meta0['train_period'][0]} – {meta0['train_period'][1]}<br>"
-                    f"Ensemble: LR + RF + GB, fixed weights</p>", unsafe_allow_html=True)
-        st.warning("Educational project. Not financial advice.")
-
-    if not go_btn and "ticker" not in st.session_state:
-        st.markdown("""<div style='text-align:center;padding:40px 0;'>
-            <h2 style='color:#fff;'>Choose a stock and press Analyze</h2>
-            <p class='muted' style='font-size:15px;max-width:620px;margin:auto;'>
-            You will see the model's probability that the price rises over the next trading day and
-            over the next 7 trading days, <b>next to its tested accuracy and a simple baseline</b>,
-            with the reasons behind it.</p></div>""", unsafe_allow_html=True)
-        st.markdown("#### What this project found")
-        for h, a in arts.items():
-            wf = a["meta"]["walk_forward"]
-            c = st.columns(4)
-            c[0].metric(a["meta"]["label"], f"{wf['accuracy']*100:.1f}%", "model accuracy", delta_color="off", delta_arrow="off")
-            c[1].metric("Best simple rule", f"{wf['baseline_accuracy']*100:.1f}%", wf["best_baseline"], delta_color="off", delta_arrow="off")
-            c[2].metric("Difference", f"{wf['paired_vs_baseline']['diff']*100:+.1f} points",
-                        p_text(wf["paired_vs_baseline"]["p_value"]), delta_color="off", delta_arrow="off")
-            c[3].metric("Test predictions", f"{wf['test_rows']:,}", "never seen in training", delta_color="off", delta_arrow="off")
-        st.caption("Neither model reliably beats a one-line rule. Reporting that plainly, with the evidence, "
-                   "is the point of the project.")
-        return
-    if go_btn:
-        st.session_state["ticker"] = ticker
-    ticker = st.session_state["ticker"]
+    ticker = custom.strip().upper() if custom.strip() else labels[choice]
     name = ticker.replace(".KA", "")
 
-    with st.spinner(f"Downloading and analysing {name}…"):
+    with st.spinner(f"Loading and analysing {name}…"):
         prices, is_live = get_prices(ticker)
     if prices.empty or len(prices) < 80:
+        ui.page_header("🔎", name)
         st.error(f"Not enough data for {ticker}. Check the ticker (PSX tickers end in .KA).")
         return
     feats = add_indicators(prices)
@@ -524,9 +575,42 @@ def main() -> None:
     if last[config.FEATURES].isna().any():
         st.error("Latest features are incomplete (too little recent data).")
         return
+
+    company, sector = config.STOCKS.get(ticker, ("Custom ticker", "Not evaluated"))
+    price, prev = float(last["Close"]), float(feats["Close"].iloc[-2])
+    chg = price / prev - 1
+    year = feats["Close"].tail(252)
+    lo52, hi52 = float(year.min()), float(year.max())
+    data_badge = (ui.badge(f"Live · {date.today():%d %b %Y}", "good") if is_live
+                  else ui.badge(f"Saved prices to {feats.index[-1]:%d %b %Y}", "warn"))
+    st.markdown(f"""<div class='card' style='margin-bottom:14px'>
+      <div style='display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;align-items:center'>
+        <div><div class='eyebrow'>🔎 Stock analysis</div>
+          <div style='font-size:30px;font-weight:700;color:#fff;line-height:1.2'>{ui.esc(name)}
+            <span style='font-size:16px;color:#94A3B8;font-weight:500'>{ui.esc(company)}</span></div>
+          <div style='margin-top:8px'>{ui.badge(sector, 'info')}{data_badge}</div></div>
+        <div style='text-align:right'><div class='muted'>Last close</div>
+          <div style='font-size:30px;font-weight:700;color:#fff'>PKR {price:,.2f}</div>
+          <div style='color:{GREEN if chg >= 0 else RED};font-weight:600'>
+            {'▲' if chg >= 0 else '▼'} {abs(chg)*100:.2f}% on the day</div></div>
+      </div>
+      <div style='display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:18px;margin-top:16px'>
+        <div><div class='muted'>52-week range</div>{ui.range_bar(lo52, hi52, price)}
+          <div class='muted' style='display:flex;justify-content:space-between'><span>{lo52:,.2f}</span>
+          <span>{hi52:,.2f}</span></div></div>
+        <div><div class='muted'>Volatility (last year)</div><b style='color:#fff;font-size:18px'>
+          {year.pct_change().std()*np.sqrt(252)*100:.0f}%</b></div>
+        <div><div class='muted'>RSI (14)</div><b style='color:#fff;font-size:18px'>{last['RSI_14']:.0f}</b></div>
+        <div><div class='muted'>Volume vs average</div><b style='color:#fff;font-size:18px'>
+          {last['volume_ratio']:.2f}×</b></div>
+      </div></div>""", unsafe_allow_html=True)
+
     if ticker not in config.STOCKS:
         st.warning(f"{ticker} is not one of the 12 evaluated stocks. The accuracy figures shown "
                    "do not apply to it.")
+    if not is_live:
+        ui.callout(f"<b>Offline mode.</b> Live prices could not be reached, so saved data up to "
+                   f"{feats.index[-1]:%d %b %Y} is shown.", "warn", "📴")
 
     results = {h: predict(a, feats) for h, a in arts.items()}
     try:
@@ -535,34 +619,23 @@ def main() -> None:
                                       arts[h]["meta"]["model_version"])
     except OSError:   # e.g. the CSV is open in Excel: warn, do not crash
         st.warning("This prediction could not be logged (is logs/prediction_log.csv open in Excel?).")
-    if not is_live:
-        st.warning(f"**Offline mode.** Live prices could not be reached, so saved data up to "
-                   f"{feats.index[-1]:%d %b %Y} is shown.")
 
-    price, prev = float(last["Close"]), float(feats["Close"].iloc[-2])
-    chg = price / prev - 1
-    st.markdown(f"<p class='muted' style='margin:0'>{name} · data up to "
-                f"{feats.index[-1]:%d %b %Y} · {'live, ' + format(date.today(), '%d %b %Y') if is_live else 'saved copy'}</p>"
-                f"<h2 style='color:#fff;margin:2px 0 12px;'>PKR {price:,.2f} "
-                f"<span style='font-size:16px;color:{GREEN if chg >= 0 else RED}'>"
-                f"{'▲' if chg >= 0 else '▼'} {abs(chg)*100:.2f}%</span></h2>", unsafe_allow_html=True)
-
-    cols = st.columns(len(results))
+    ui.section("Forecast", "probability that the price will be higher, with the model's tested record")
+    cols = st.columns(len(results), gap="medium")
     for col, (h, r) in zip(cols, results.items()):
         with col:
             horizon_card(h, r, arts[h]["meta"], price, float(last["vol_20"]))
     if not all(beats_baseline(a["meta"]) for a in arts.values()):
-        st.caption("A horizon marked 'NOT shown to beat the baseline' did no better than a simple "
-                   "rule in testing. Treat its direction as an experiment, not a signal.")
+        st.caption("Grey means the model did no better than a simple rule in testing. Treat its direction "
+                   "as an experiment, not a signal.")
     c1, c2, _ = st.columns([1, 1, 2])
-    c1.download_button("Download report (PDF)", pages.pdf_report(name, feats, results, arts),
+    c1.download_button("⬇️ Report (PDF)", pages.pdf_report(name, feats, results, arts),
                        f"{name}_report.pdf", "application/pdf", width="stretch")
-    c2.download_button("Download data (CSV)", feats.tail(chart_days).to_csv().encode(),
+    c2.download_button("⬇️ Data (CSV)", feats.tail(chart_days).to_csv().encode(),
                        f"{name}_data.csv", "text/csv", width="stretch")
-    st.markdown("---")
 
-    tabs = st.tabs(["🧠 Why", "📊 Price chart", "📉 Indicators", "🔍 Patterns",
-                    "🧪 Model evaluation", "🛰️ Monitoring", "🎓 Professional practice", "ℹ️ About"])
+    st.write("")
+    tabs = st.tabs(["🧠 Why", "📊 Price chart", "📉 Indicators", "🔍 Patterns", "🛰️ Monitoring"])
     view = feats.tail(chart_days)
     with tabs[0]:
         tab_why(results, arts, last)
@@ -574,13 +647,56 @@ def main() -> None:
     with tabs[3]:
         tab_patterns(feats, name)
     with tabs[4]:
-        tab_evaluation(arts)
-    with tabs[5]:
         tab_monitoring(arts, ticker, feats)
-    with tabs[6]:
-        tab_practice()
-    with tabs[7]:
-        tab_about(arts)
+
+
+# ================================================================ main
+PAGES = ["🏠 Home", "🔎 Stock analysis", "🌐 Market overview", "⚖️ Compare and risk",
+         "💸 Backtest", "📑 Results and method", "🎮 Can you beat it?", "📚 Learn"]
+SLUGS = {"home": 0, "stock": 1, "overview": 2, "compare": 3, "backtest": 4, "results": 5,
+         "game": 6, "learn": 7}
+
+
+def main() -> None:
+    arts = load_artifacts()
+    if not arts:
+        st.error("No trained models found. Run `python scripts/run_pipeline.py` first.")
+        st.stop()
+    meta0 = next(iter(arts.values()))["meta"]
+    st.session_state["acc7"] = f"{arts[7]['meta']['walk_forward']['accuracy']*100:.1f}%" if 7 in arts else "-"
+    if "nav" not in st.session_state:          # direct links such as ?page=backtest
+        st.session_state["nav"] = PAGES[SLUGS.get(st.query_params.get("page", "home"), 0)]
+
+    with st.sidebar:
+        ui.sidebar_brand("Pakistan Stock Exchange · honest forecasts")
+        ui.nav_label("Menu")
+        page = st.radio("Menu", PAGES, key="nav", label_visibility="collapsed")
+
+    if page == "🏠 Home":
+        page_home(arts)
+    elif page == "🔎 Stock analysis":
+        page_stock(arts)
+    elif page == "🌐 Market overview":
+        pages.page_overview(get_prices, arts)
+    elif page == "⚖️ Compare and risk":
+        pages.page_compare(get_prices)
+    elif page == "💸 Backtest":
+        pages.page_backtest()
+    elif page == "📑 Results and method":
+        page_project(arts)
+    elif page == "🎮 Can you beat it?":
+        pages.page_game(get_prices)
+    else:
+        pages.page_learn()
+
+    with st.sidebar:
+        ui.nav_label("Model")
+        st.markdown(f"<div class='muted'>Version <b style='color:#E2E8F0'>{meta0['model_version']}</b><br>"
+                    f"Trained on {meta0['train_period'][0]} – {meta0['train_period'][1]}<br>"
+                    "Ensemble: LR + RF + GB, fixed weights</div>", unsafe_allow_html=True)
+        st.write("")
+        ui.callout("Educational project. <b>Not financial advice.</b>", "warn", "⚠️")
+    ui.footer(meta0["model_version"])
 
 
 if __name__ == "__main__":
