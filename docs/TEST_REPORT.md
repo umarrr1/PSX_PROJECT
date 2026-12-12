@@ -1,8 +1,8 @@
 # Test Report
 
-Version 2.4.0, tested 12 December 2026 on Windows 11, Python 3.11. Automated tests also run on GitHub after every push.
+Version 2.5.0, tested 12 December 2026 on Windows 11, Python 3.11. Automated tests also run on GitHub after every push.
 
-## 1. Automated unit tests: 22 of 22 passed
+## 1. Automated tests: 34 of 34 passed (25 unit tests, 9 dashboard tests)
 
 Run: `python -m unittest discover -s tests -v`
 
@@ -12,6 +12,8 @@ Run: `python -m unittest discover -s tests -v`
 | Cleaning | Each rule removes what it should; split errors are repaired; real moves are not |
 | Validation | Training data always ends before the test period, with a gap |
 | Tuning experiment | Market-wide features use no future prices; tuning never sees the 2020+ test period |
+| Prediction audit | Counts match a table checked by hand; the confidence cut-off is taken only from earlier days |
+| Dashboard (runs the real app) | Every page opens from the menu and from its link; all 12 stocks give a forecast with its confidence record; saved prices are labelled; a wrong ticker gives a clear message; predictions are logged once, to a test file; home buttons, game and cost slider work; no page says BUY or SELL |
 | Statistics | The main test rarely raises a false alarm, and detects a real difference |
 | Analytics | Backtest results match answers worked out by hand |
 | Offline use | Saved prices are used, and labelled as saved |
@@ -25,6 +27,8 @@ Run by driving the real app automatically, with the internet source unavailable.
 | --- | --- | --- |
 | NFR5 | Open every page from the menu and from its direct link | Pass |
 | NFR5 | Home page buttons open the right page | Pass |
+| FR14 | Open the Track record page for both horizons | Pass |
+| FR15 | Each forecast card shows its confidence record and this stock's record | Pass |
 | FR3, FR4, FR5 | Analyse each of the 12 stocks | Pass |
 | FR6 | Open the market overview | Pass |
 | FR7 | Compare one (refused), four and six stocks | Pass |

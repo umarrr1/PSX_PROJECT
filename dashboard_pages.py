@@ -372,3 +372,123 @@ def pdf_report(name: str, feats: pd.DataFrame, results: dict, arts: dict) -> byt
     buf = io.BytesIO()
     fig.savefig(buf, format="pdf")
     return buf.getvalue()
+
+
+# ================================================================ track record
+def _pct(v: float) -> str:
+    return f"{v * 100:.1f}%"
+
+
+def _dot_chart(df: pd.DataFrame, label_col: str, title: str, height: int) -> go.Figure:
+    """Model and simple rule as dots per group. Dots, not bars: the axis does not
+    start at zero, and bars would exaggerate small differences."""
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=df["rule"] * 100, y=df[label_col].astype(str), mode="markers", name="Simple rule",
+                             marker=dict(color=GREY, size=11, symbol="diamond")))
+    fig.add_trace(go.Scatter(x=df["model"] * 100, y=df[label_col].astype(str), mode="markers", name="Model",
+                             marker=dict(color=BLUE, size=12, line=dict(color=ui.BG, width=1.5)),
+                             customdata=df["n"], hovertemplate="%{y}: %{x:.1f}% of %{customdata:,} "
+                                                               "predictions<extra>Model</extra>"))
+    fig.add_vline(x=50, line_dash="dot", line_color="#94A3B8")
+    fig.update_xaxes(title="Right (%)")
+    fig.update_yaxes(type="category")             # every year/stock gets its own label
+    return ui.style(fig, height, title)
+
+
+def page_track(audit: dict, horizons: dict) -> None:
+    ui.page_header("🎯", "Track record of every prediction",
+                   "Each prediction below was made by a model that had never seen that day. Here is how often "
+                   "it was right, where, when, and what could make it better.")
+    if not audit:
+        st.info("Run `python scripts/prediction_audit.py` to create the track record.")
+        return
+    h = st.radio("Prediction for", list(horizons), format_func=lambda k: horizons[k], horizontal=True,
+                 key="track_h")
+    s = audit["json"][f"h{h}"]["summary"]
+    ui.kpis([("Predictions tested", f"{s['n']:,}", "2013 to 2026, 12 stocks"),
+             ("Model was right", _pct(s["accuracy"]), f"simple rule {_pct(s['rule_accuracy'])}",
+              "good" if s["accuracy"] > s["rule_accuracy"] else "warn"),
+             ("When it said UP", _pct(s["up_right"]), f"right, of {s['up_calls']:,} calls"),
+             ("When it said DOWN", _pct(s["down_right"]), f"right, of {s['down_calls']:,} calls")])
+    ui.callout(f"Prices rose on <b>{_pct(s['actual_up_rate'])}</b> of these days, so a "
+               f"{'DOWN' if s['actual_up_rate'] < .5 else 'UP'} call is right a little more often by default. "
+               "That is why every number here is compared with a simple rule.", "info", "📏")
+
+    roll = audit.get(f"rolling_h{h}")
+    if roll is not None:
+        roll["Date"] = pd.to_datetime(roll["Date"])
+        fig = go.Figure()
+        fig.add_trace(go.Scatter(x=roll["Date"], y=roll["ok_rule"] * 100, name="Simple rule",
+                                 line=dict(color=GREY, width=1.5)))
+        fig.add_trace(go.Scatter(x=roll["Date"], y=roll["ok_model"] * 100, name="Model",
+                                 line=dict(color=BLUE, width=2)))
+        fig.add_hline(y=50, line_dash="dot", line_color="#94A3B8", annotation_text="coin flip",
+                      annotation_position="bottom left")
+        fig.update_layout(yaxis_title="Right over the last 60 days (%)", hovermode="x unified")
+        st.plotly_chart(ui.style(fig, 360, "Accuracy over time"), width="stretch")
+        st.caption("Good and bad spells come and go. No period stays clearly above the simple rule for long.")
+
+    c1, c2 = st.columns(2, gap="medium")
+    with c1:
+        t = audit[f"by_stock_h{h}"].assign(Stock=lambda d: d["ticker"].str.replace(".KA", "", regex=False))
+        st.plotly_chart(_dot_chart(t.sort_values("model"), "Stock", "By stock", 430), width="stretch")
+    with c2:
+        y = audit[f"by_year_h{h}"].sort_values("year", ascending=False)
+        st.plotly_chart(_dot_chart(y, "year", "By year", 430), width="stretch")
+
+    ui.section("Is it right more often when it is more confident?",
+               "predictions split into five equal groups by confidence")
+    cf = audit[f"confidence_h{h}"]
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=cf["label"], y=cf["rule"] * 100, mode="markers+lines", name="Simple rule",
+                             line=dict(color=GREY, dash="dot"), marker=dict(size=9, symbol="diamond")))
+    fig.add_trace(go.Scatter(x=cf["label"], y=cf["model"] * 100, mode="markers+lines+text", name="Model",
+                             line=dict(color=BLUE, width=2.5), marker=dict(size=12),
+                             text=[_pct(v) for v in cf["model"]], textposition="top center"))
+    fig.add_hline(y=50, line_dash="dot", line_color="#94A3B8")
+    fig.update_layout(xaxis_title="Model's probability for the direction it chose",
+                      yaxis_title="Right (%)", yaxis=dict(range=[47, 57]))
+    st.plotly_chart(ui.style(fig, 360), width="stretch")
+    fair = audit["json"][f"h{h}"]["fair_selective"][0]
+    vr = fair.get("vs_rule", {})
+    ui.callout(
+        f"<b>Fair test.</b> Choose a confidence cut-off on 2013–2019 only, then use it unchanged on 2020–2026: "
+        f"the model answers on {_pct(fair['kept_share'])} of days and is right <b>{_pct(fair['kept_accuracy'])}</b>, "
+        f"against {_pct(fair['all_days_accuracy'])} on every day and {_pct(fair['rule_same_days'])} for the simple "
+        f"rule on the same days (p = {vr.get('p_value', float('nan')):.3f}; "
+        f"{vr.get('p_adj_bh', float('nan')):.3f} after correcting for four such tests).",
+        "good" if vr.get("p_adj_bh", 1) < config.ALPHA else "warn", "🔎")
+
+    ui.section("How could it be more accurate?", "every idea was tested on days the model had not seen")
+    st.dataframe(improvement_table(audit), hide_index=True, width="stretch", column_config={
+        "Result": st.column_config.TextColumn(width="large")})
+    st.caption("Next steps that could help: outside data (KSE-100 index, oil price, USD/PKR), news sentiment, "
+               "and a quarter of live predictions checked against real prices.")
+
+
+def improvement_table(audit: dict) -> pd.DataFrame:
+    """Ideas tried to improve accuracy, with their honest results (next-day horizon)."""
+    rows = []
+    fair = audit["json"]["h1"]["fair_selective"][0]
+    vr = fair.get("vs_rule", {})
+    rows.append(("Answer only when confident", f"{_pct(fair['kept_accuracy'])} on {_pct(fair['kept_share'])} of "
+                 f"days; rule {_pct(fair['rule_same_days'])} on the same days",
+                 f"p = {vr.get('p_adj_bh', float('nan')):.2f} after correction", "Promising, not proven"))
+    tune = config.REPORT_DIR / "tuning" / "final_test.csv"
+    if tune.exists():
+        t = pd.read_csv(tune)
+        t1 = t[t["horizon"] == 1].set_index("model")
+        b, cur, lstm = t1.loc["tuned_best"], t1.loc["current"], t1.loc["lstm"]
+        rows.append(("Tuned models + market-wide features", f"{_pct(b['accuracy'])} vs {_pct(cur['accuracy'])} "
+                     "for the current model (2020–2026)", f"p = {b['vs_current_p']:.2f}", "Small, not proven"))
+        rows.append(("LSTM neural network", f"{_pct(lstm['accuracy'])} vs {_pct(cur['accuracy'])}",
+                     f"p = {lstm['vs_current_p']:.2f}", "No gain"))
+    s7 = audit["json"]["h7"]["summary"]
+    rows.append(("Predict further ahead (7 days)", f"{_pct(s7['accuracy'])} vs {_pct(s7['rule_accuracy'])} "
+                 "for the simple rule", "", "Worse"))
+    leak = config.REPORT_DIR / "leakage_h1.csv"
+    if leak.exists():
+        lk = pd.read_csv(leak)["accuracy"]
+        rows.append(("Shuffle days before splitting (a mistake)", f"{_pct(lk.iloc[0])} vs {_pct(lk.iloc[2])} "
+                     "tested correctly", "", "Fake gain: avoided"))
+    return pd.DataFrame(rows, columns=["Idea", "Result", "Evidence", "Verdict"])

@@ -22,7 +22,7 @@ Every row points to something that can be opened and checked.
 | **Software process:** specification | Requirements specification, four research questions | `docs/SRS.md` |
 | design | Architecture, data flow and sequence diagrams | `docs/DESIGN.md` |
 | development | Package and pipeline | `scripts/run_pipeline.py` |
-| validation | 22 unit tests, system tests, walk-forward testing | `docs/TEST_REPORT.md` |
+| validation | 34 automated tests (25 unit, 9 that run the dashboard), walk-forward testing, prediction audit | `docs/TEST_REPORT.md` |
 | evolution | Monitoring and retraining plan | `docs/MONITORING_PLAN.md` |
 | **Software is** programs + configuration + system docs + user docs | All four supplied | `app.py`, `config.py`, `docs/`, `docs/USER_GUIDE.md` |
 | **Good software:** maintainability | One settings file, commented modules | `psx_insight/config.py` |

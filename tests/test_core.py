@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from psx_insight import analytics, config, data, evaluation, explain, monitoring, patterns  # noqa: E402
+from psx_insight import analytics, audit, config, data, evaluation, explain, monitoring, patterns  # noqa: E402
 from psx_insight.features import add_indicators, add_target  # noqa: E402
 from psx_insight.models import Ensemble  # noqa: E402
 
@@ -284,6 +284,46 @@ class TestTuningExperiment(unittest.TestCase):
                 gap = np.searchsorted(np.array(sorted(dates)), test.min()) - \
                     np.searchsorted(np.array(sorted(dates)), train.max())
                 self.assertGreater(gap, h)
+
+
+class TestPredictionAudit(unittest.TestCase):
+    """psx_insight/audit.py: counts checked by hand on a tiny table."""
+
+    def _preds(self):
+        # 8 days x 1 stock. Model right on days 0,1,2,4,6; rule right on 0,3,5,6.
+        y = [1, 0, 1, 1, 0, 0, 1, 0]
+        model = [1, 0, 1, 0, 0, 1, 1, 1]
+        rule = [1, 1, 0, 1, 1, 0, 1, 1]
+        p_up = [0.60, 0.45, 0.52, 0.49, 0.30, 0.51, 0.70, 0.55]
+        return pd.DataFrame({"Date": pd.bdate_range("2019-12-25", periods=8), "ticker": "A.KA",
+                             "sector": "X", "y": y, "pred_model": model, "pred_persistence": rule,
+                             "p_up": p_up})
+
+    def test_summary_by_hand(self):
+        s = audit.summary(audit.prepare(self._preds(), 1))
+        self.assertEqual(s["n"], 8)
+        self.assertAlmostEqual(s["accuracy"], 5 / 8)
+        self.assertAlmostEqual(s["rule_accuracy"], 4 / 8)
+        self.assertEqual(s["up_calls"], 5)            # days 0,2,5,6,7
+        self.assertAlmostEqual(s["up_right"], 3 / 5)  # 0,2,6
+        self.assertAlmostEqual(s["down_right"], 2 / 3)
+
+    def test_confidence_groups_cover_every_prediction(self):
+        p = audit.prepare(self._preds(), 1)
+        t = audit.confidence_table(p, bins=4)
+        self.assertEqual(t["n"].sum(), len(p))
+        self.assertTrue((t["conf_min"].diff().dropna() >= 0).all())
+        self.assertAlmostEqual(audit.coverage_curve(p, (1.0,))["model"].iloc[0], 5 / 8)
+
+    def test_fair_cutoff_ignores_later_days(self):
+        """The cut-off must come only from days before the split."""
+        p = audit.prepare(self._preds(), 1)
+        a = audit.fair_selective_test(p, split="2020-01-01", coverage=0.5)
+        later = p["Date"] >= "2020-01-01"
+        q = p.copy()
+        q.loc[later, "confidence"] = 0.49          # change only later days
+        b = audit.fair_selective_test(q, split="2020-01-01", coverage=0.5)
+        self.assertEqual(a["cutoff"], b["cutoff"])
 
 
 if __name__ == "__main__":

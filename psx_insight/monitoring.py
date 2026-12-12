@@ -26,16 +26,18 @@ LOG_COLUMNS = ["logged_utc", "model_version", "ticker", "horizon", "data_date",
 
 
 # ---------------------------------------------------------------- audit log
-def read_log(path=LOG_PATH) -> pd.DataFrame:
+def read_log(path=None) -> pd.DataFrame:
+    path = path or LOG_PATH       # looked up at call time, so tests can redirect it
     if not path.exists():
         return pd.DataFrame(columns=LOG_COLUMNS)
     return pd.read_csv(path, dtype={"ticker": str})
 
 
 def log_prediction(ticker: str, horizon: int, data_date, close: float, p_up: float,
-                   model_version: str, path=LOG_PATH) -> bool:
+                   model_version: str, path=None) -> bool:
     """Append one prediction. The same (ticker, horizon, data date, model
     version) is logged only once. Returns True if a new row was written."""
+    path = path or LOG_PATH
     path.parent.mkdir(parents=True, exist_ok=True)
     log = read_log(path)
     data_date = str(pd.Timestamp(data_date).date())
@@ -54,12 +56,13 @@ def log_prediction(ticker: str, horizon: int, data_date, close: float, p_up: flo
     return True
 
 
-def resolve_log(prices: dict[str, pd.DataFrame], path=LOG_PATH) -> pd.DataFrame:
+def resolve_log(prices: dict[str, pd.DataFrame], path=None) -> pd.DataFrame:
     """Fill in the real outcome for logged predictions whose horizon has passed.
 
     `prices` maps ticker -> cleaned daily data. The outcome uses the close
     exactly `horizon` trading days after the data date, matching training.
     """
+    path = path or LOG_PATH
     log = read_log(path)
     if log.empty:
         return log

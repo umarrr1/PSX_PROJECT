@@ -33,6 +33,8 @@ PSX Insight estimates the chance that a Pakistan Stock Exchange share closes hig
 | FR11 | Export a one-page PDF and a CSV file |
 | FR12 | Log every prediction, check it later, and measure data drift |
 | FR13 | Work from saved prices when offline, and say so |
+| FR14 | Show the track record of every tested prediction: overall, by stock, by year and by confidence |
+| FR15 | On each forecast, say how often the model was right when it was as confident, and for this stock |
 
 ## 4. Non-functional requirements
 

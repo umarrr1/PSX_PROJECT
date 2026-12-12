@@ -123,7 +123,42 @@ def predict(art: dict, feats: pd.DataFrame) -> dict:
             "contrib": explain.lr_contributions(model, row)}
 
 
-def horizon_card(h: int, pred: dict, meta: dict, price: float, vol20: float) -> None:
+AUDIT_DIR = config.REPORT_DIR / "audit"
+CONF_NAMES = ["very low", "low", "medium", "high", "highest"]
+
+
+@st.cache_data(show_spinner=False)
+def load_audit() -> dict:
+    """Summary tables of every tested prediction (scripts/prediction_audit.py)."""
+    if not (AUDIT_DIR / "audit.json").exists():
+        return {}
+    out = {"json": json.loads((AUDIT_DIR / "audit.json").read_text())}
+    for f in AUDIT_DIR.glob("*.csv"):
+        out[f.stem] = pd.read_csv(f)
+    return out
+
+
+def confidence_record(h: int, p_up: float) -> dict | None:
+    """How often the model was right in testing when it was about this confident."""
+    t = load_audit().get(f"confidence_h{h}")
+    if t is None:
+        return None
+    conf = abs(p_up - 0.5)
+    i = int(min(np.searchsorted(t["conf_max"].to_numpy(), conf), len(t) - 1))
+    r = t.iloc[i]
+    return {"name": CONF_NAMES[i] if len(t) == 5 else f"group {i + 1}", "group": i + 1, "groups": len(t),
+            "acc": float(r["model"]), "n": int(r["n"])}
+
+
+def stock_record(h: int, ticker: str) -> dict | None:
+    t = load_audit().get(f"by_stock_h{h}")
+    if t is None or ticker not in set(t["ticker"]):
+        return None
+    r = t[t["ticker"] == ticker].iloc[0]
+    return {"acc": float(r["model"]), "rule": float(r["rule"]), "n": int(r["n"])}
+
+
+def horizon_card(h: int, pred: dict, meta: dict, price: float, vol20: float, ticker: str = "") -> None:
     """One card: direction, probability, 68% range and the honest track record."""
     wf = meta["walk_forward"]
     up = pred["direction"] == "UP"
@@ -135,6 +170,17 @@ def horizon_card(h: int, pred: dict, meta: dict, price: float, vol20: float) -> 
     lo, hi = price * (1 - band), price * (1 + band)
     verdict = (ui.badge(f"Beats the simple rule ({p_text(wf['paired_vs_baseline']['p_value'])})", "good")
                if ok else ui.badge("Not shown to beat a simple rule", "warn"))
+    c = confidence_record(h, pred["p_up"])
+    conf_html = "" if c is None else (
+        f"<p class='muted' style='margin:8px 0 0'>Confidence: <b style='color:#E2E8F0'>{c['name']}</b> "
+        f"({c['group']} of {c['groups']}). When the model was this confident in testing, it was right "
+        f"<b style='color:#E2E8F0'>{c['acc']*100:.1f}%</b> of {c['n']:,} times.</p>")
+    r = stock_record(h, ticker)
+    stock_html = ("<div><div class='muted'>This stock</div><b style='color:#fff;font-size:18px'>–</b>"
+                  "<div class='muted'>not evaluated</div></div>") if r is None else (
+        f"<div><div class='muted'>{ui.esc(ticker.replace('.KA', ''))} in testing</div>"
+        f"<b style='color:#fff;font-size:18px'>{r['acc']*100:.1f}%</b>"
+        f"<div class='muted'>rule {r['rule']*100:.1f}% · {r['n']:,}</div></div>")
     st.markdown(f"""<div class='card' style='border-color:{col}88'>
       <div style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'>
         <span class='eyebrow' style='color:#94A3B8'>{ui.esc(meta['label'])}</span>{verdict}</div>
@@ -147,13 +193,15 @@ def horizon_card(h: int, pred: dict, meta: dict, price: float, vol20: float) -> 
       <p class='muted' style='margin:10px 0 0'>Typical range (±1σ): <b style='color:#E2E8F0'>
         PKR {lo:,.2f} – {hi:,.2f}</b>. In testing, the price ended inside this range
         {meta['range_coverage']['observed']*100:.0f}% of the time.</p>
+      {conf_html}
       <hr style='margin:12px 0'>
-      <div style='display:grid;grid-template-columns:1fr 1fr;gap:10px'>
+      <div style='display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px'>
         <div><div class='muted'>Tested accuracy</div><b style='color:#fff;font-size:18px'>
-          {wf['accuracy']*100:.1f}%</b><div class='muted'>95% CI {wf['acc_ci'][0]*100:.1f}–{wf['acc_ci'][1]*100:.1f}%</div></div>
-        <div><div class='muted'>Simple rule ({BASELINE_SHORT[wf['best_baseline']].lower()})</div>
+          {wf['accuracy']*100:.1f}%</b><div class='muted'>all 12 stocks · {wf['test_rows']:,}</div></div>
+        {stock_html}
+        <div><div class='muted'>Simple rule</div>
           <b style='color:#fff;font-size:18px'>{wf['baseline_accuracy']*100:.1f}%</b>
-          <div class='muted'>{wf['test_rows']:,} test predictions</div></div>
+          <div class='muted'>{BASELINE_SHORT[wf['best_baseline']].lower()}</div></div>
       </div></div>""", unsafe_allow_html=True)
 
 
@@ -354,6 +402,64 @@ def tab_monitoring(arts: dict, ticker: str, feats: pd.DataFrame) -> None:
                  .style.format({"psi": "{:.3f}"}), hide_index=True, width="stretch")
 
 
+@st.cache_data(show_spinner=False)
+def load_wf_predictions(h: int) -> pd.DataFrame:
+    """Every walk-forward prediction (local file made by run_pipeline.py; not in git)."""
+    path = config.REPORT_DIR / f"wf_predictions_h{h}.csv"
+    if not path.exists():
+        return pd.DataFrame()
+    return pd.read_csv(path, parse_dates=["Date"],
+                       usecols=["Date", "ticker", "y", "p_up", "pred_model", "Close", "fwd_ret"])
+
+
+def tab_track(ticker: str, arts: dict, days: int) -> None:
+    """How this stock's past predictions turned out."""
+    recs = {h: stock_record(h, ticker) for h in arts}
+    if not any(recs.values()):
+        st.info("This ticker was not part of the evaluation, so it has no track record.")
+        return
+    items = []
+    for h, r in recs.items():
+        if r:
+            items.append((f"{config.HORIZONS[h]}: right", f"{r['acc']*100:.1f}%",
+                          f"simple rule {r['rule']*100:.1f}% · {r['n']:,} tests",
+                          "good" if r["acc"] > r["rule"] else "warn"))
+    ui.kpis(items)
+    wf = load_wf_predictions(1)
+    if wf.empty:
+        st.info("The day-by-day history needs `reports/wf_predictions_h1.csv`. "
+                "Run `python scripts/run_pipeline.py` to create it.")
+        return
+    d = wf[wf["ticker"] == ticker].sort_values("Date").tail(days)
+    if d.empty:
+        return
+    d = d.assign(right=(d["pred_model"] == d["y"]))
+    ui.section("Past next-day predictions", f"last {len(d)} tested days · green = right, red = wrong")
+    fig = go.Figure(go.Scatter(x=d["Date"], y=d["Close"], mode="lines", line=dict(color="#475569", width=1.5),
+                               name="Close", hoverinfo="skip"))
+    for ok, color, name in [(True, GREEN, "Right"), (False, RED, "Wrong")]:
+        e = d[d["right"] == ok]
+        fig.add_trace(go.Scatter(
+            x=e["Date"], y=e["Close"], mode="markers", name=name,
+            marker=dict(color=color, size=7, symbol=["triangle-up" if v else "triangle-down" for v in e["pred_model"]]),
+            customdata=np.c_[e["p_up"] * 100, e["fwd_ret"] * 100],
+            hovertemplate="%{x|%d %b %Y}<br>Chance of a rise %{customdata[0]:.1f}%<br>"
+                          "Next day %{customdata[1]:+.2f}%<extra>" + name + "</extra>"))
+    fig.update_layout(yaxis_title="PKR")
+    st.plotly_chart(ui.style(fig, 400), width="stretch")
+    acc = d["right"].mean()
+    st.caption(f"Triangles point the way the model leaned. Over these {len(d)} days it was right "
+               f"{acc*100:.1f}% of the time. A run of greens or reds this short is normal luck.")
+    last = d.tail(15).iloc[::-1]
+    st.dataframe(pd.DataFrame({
+        "Date": last["Date"].dt.strftime("%d %b %Y"),
+        "Model said": np.where(last["pred_model"] == 1, "▲ UP", "▼ DOWN"),
+        "Chance of a rise": (last["p_up"] * 100).round(1).astype(str) + "%",
+        "What happened": np.where(last["y"] == 1, "rose", "fell or flat"),
+        "Next-day move": (last["fwd_ret"] * 100).map("{:+.2f}%".format),
+        "Result": np.where(last["right"], "✅ right", "❌ wrong")}), hide_index=True, width="stretch")
+
+
 # ================================================================ project page
 def tab_evaluation(arts: dict) -> None:
     ui.callout("These results come from <b>walk-forward validation</b>: the model was retrained every "
@@ -544,7 +650,7 @@ def page_home(arts: dict) -> None:
     c = st.columns(4)
     for col, (label, target, text) in zip(c, [
             ("🔎 Analyse a stock", "🔎 Stock analysis", "Forecast, reasons and charts for one company"),
-            ("🌐 Market overview", "🌐 Market overview", "All 12 stocks on one screen"),
+            ("🎯 Track record", "🎯 Track record", "How often every prediction was right"),
             ("💸 Backtest", "💸 Backtest", "Would following it have made money?"),
             ("🎮 Play the game", "🎮 Can you beat it?", "Can you predict better than a coin?")]):
         with col:
@@ -624,7 +730,7 @@ def page_stock(arts: dict) -> None:
     cols = st.columns(len(results), gap="medium")
     for col, (h, r) in zip(cols, results.items()):
         with col:
-            horizon_card(h, r, arts[h]["meta"], price, float(last["vol_20"]))
+            horizon_card(h, r, arts[h]["meta"], price, float(last["vol_20"]), ticker)
     if not all(beats_baseline(a["meta"]) for a in arts.values()):
         st.caption("Grey means the model did no better than a simple rule in testing. Treat its direction "
                    "as an experiment, not a signal.")
@@ -635,26 +741,29 @@ def page_stock(arts: dict) -> None:
                        f"{name}_data.csv", "text/csv", width="stretch")
 
     st.write("")
-    tabs = st.tabs(["🧠 Why", "📊 Price chart", "📉 Indicators", "🔍 Patterns", "🛰️ Monitoring"])
+    tabs = st.tabs(["🧠 Why", "🎯 Track record", "📊 Price chart", "📉 Indicators", "🔍 Patterns",
+                    "🛰️ Monitoring"])
     view = feats.tail(chart_days)
     with tabs[0]:
         tab_why(results, arts, last)
     with tabs[1]:
-        st.plotly_chart(price_chart(view, name), width="stretch")
+        tab_track(ticker, arts, chart_days)
     with tabs[2]:
+        st.plotly_chart(price_chart(view, name), width="stretch")
+    with tabs[3]:
         st.plotly_chart(indicator_chart(view), width="stretch")
         tab_signals(last)
-    with tabs[3]:
-        tab_patterns(feats, name)
     with tabs[4]:
+        tab_patterns(feats, name)
+    with tabs[5]:
         tab_monitoring(arts, ticker, feats)
 
 
 # ================================================================ main
 PAGES = ["🏠 Home", "🔎 Stock analysis", "🌐 Market overview", "⚖️ Compare and risk",
-         "💸 Backtest", "📑 Results and method", "🎮 Can you beat it?", "📚 Learn"]
-SLUGS = {"home": 0, "stock": 1, "overview": 2, "compare": 3, "backtest": 4, "results": 5,
-         "game": 6, "learn": 7}
+         "🎯 Track record", "💸 Backtest", "📑 Results and method", "🎮 Can you beat it?", "📚 Learn"]
+SLUGS = {"home": 0, "stock": 1, "overview": 2, "compare": 3, "track": 4, "backtest": 5, "results": 6,
+         "game": 7, "learn": 8}
 
 
 def main() -> None:
@@ -680,6 +789,8 @@ def main() -> None:
         pages.page_overview(get_prices, arts)
     elif page == "⚖️ Compare and risk":
         pages.page_compare(get_prices)
+    elif page == "🎯 Track record":
+        pages.page_track(load_audit(), config.HORIZONS)
     elif page == "💸 Backtest":
         pages.page_backtest()
     elif page == "📑 Results and method":

@@ -268,7 +268,7 @@ s.addText("The dashboard: honest by design", { placeholder: "title" });
 if (fs.existsSync(SHOT)) img(s, SHOT, 0.6, 1.35, 7.4);
 else { card(s, 0.6, 1.35, 7.4, 4.6); T(s, "[Screenshot of the dashboard]", { x: 0.6, y: 3.4, w: 7.4, h: 0.5, align: "center" }); }
 const dash = ["Home page with the headline results", "Stock analysis with reasons and a PDF report", "Market overview of all 12 stocks", "Comparison of risk and correlation",
-              "Backtest with a trading-cost slider", "A game: can you beat the market?", "Results, tuning experiment and ethics", "Works offline, and says so"];
+              "Backtest with a trading-cost slider", "A game: can you beat the market?", "Track record of every prediction", "Results, tuning experiment and ethics", "Works offline, and says so"];
 T(s, dash.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < dash.length - 1 } })),
   { x: 8.4, y: 1.5, w: 4.3, h: 4.8, fontSize: 16, paraSpaceAfter: 10 });
 s.addNotes("[SWITCH TO THE APP: about 90 seconds] This is the dashboard. The home page shows my headline results first. I choose a stock and the forecast appears. It shows a probability, never an instruction to buy or sell. Under each prediction is its own track record, and this orange badge: not shown to beat a simple rule, so the card stays grey. The software admits its own limits. The Why tab shows which indicators pushed the prediction up or down. Next, the Backtest page: I drag the cost slider, and the profit disappears. [Optional: ask the class to guess one round of the game.] [RETURN TO SLIDES]");
@@ -324,6 +324,22 @@ s.addText([
   { text: "7 days: no gain. So the app keeps its model (decision log, entry 24)", options: { bullet: true } },
 ], { x: 0.6, y: 4.6, w: 12.1, h: 1.9, fontSize: 16, color: C.text1, isTextBox: true, paraSpaceAfter: 6 });
 s.addNotes("Use only if asked whether the model could be made more accurate. I tuned 42 settings per horizon, including an LSTM and market-wide features, choosing only on 2010 to 2019 and testing once on 2020 to 2026. The best next-day model reached 53.2 percent, but the gain over my current model could be luck, and after trading costs it still loses to holding the shares. So I kept the current model.");
+
+s = slide("CONTENT", "Backup");
+s.addText("Backup: what is the correctness rate?", { placeholder: "title" });
+s.addTable([["Next-day predictions, 2013 to 2026", "Model right", "Simple rule"],
+  ["All 39,174 tested predictions", "51.8%", "52.3%"],
+  ["Least confident fifth", "50.4%", "51.4%"],
+  ["Most confident fifth", "53.4%", "52.8%"],
+  ["Only confident days, 2020 to 2026 (fair test)", "53.3%", "52.4%"]].map((r, i) => r.map((c, j) => ({ text: c,
+    options: { bold: i === 0 || (i === 3 && j === 1), color: i === 0 ? C.background1 : C.text1, fill: { color: i === 0 ? C.accent1 : i % 2 ? C.background2 : C.background1 } } }))),
+  { x: 0.6, y: 1.5, w: 12.1, colW: [6.5, 2.8, 2.8], rowH: 0.55, fontSize: 16, valign: "middle", border: { type: "none" } });
+s.addText([
+  { text: "More confident predictions are right more often, and each forecast card now says so", options: { bullet: true, breakLine: true } },
+  { text: "Fair test: cut-off chosen on 2013 to 2019, used on 2020 to 2026. p = 0.016, but 0.064 after correcting for 4 tests", options: { bullet: true, breakLine: true } },
+  { text: "Promising, not proven. 7 days: confidence does not help (decision log, entry 25)", options: { bullet: true } },
+], { x: 0.6, y: 4.6, w: 12.1, h: 1.9, fontSize: 16, color: C.text1, isTextBox: true, paraSpaceAfter: 6 });
+s.addNotes("Use if asked how accurate the predictions really are, or how to improve them. Every one of 39,174 next-day predictions was checked. Overall it was right 51.8 percent of the time. When it was most confident it was right 53.4 percent. To test this fairly I chose the confidence cut-off on 2013 to 2019 and used it unchanged on 2020 to 2026: 53.3 percent against 52.4 percent for the simple rule. After correcting for the four tests I ran, that could still be luck, so I show it to users but I do not claim it.");
 
 // ------------------------------------------------------------------------------
 const out = path.join(L.ROOT, "report", "PSX_Insight_Presentation.pptx");

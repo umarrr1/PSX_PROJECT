@@ -16,8 +16,10 @@ Read section 1 until you can say it without looking. Say answers in your own wor
 | 7-day accuracy | 49.8%, against 51.6% for "most common direction" (p = 0.20) |
 | Next-day against a coin flip | +1.8 points, p < 0.001 (small but real) |
 | False gain from a random split | +1.7 points (1 day), +3.3 points (7 days) |
-| Features / models / tests | 17 / 3 / 22 |
+| Features / models / tests | 17 / 3 / 34 (25 unit, 9 dashboard) |
 | Backtest at 0.15% per trade | Model +10% a year, buy and hold +23% |
+| Most confident 20% of next-day predictions | right 53.4% (least confident 20%: 50.4%) |
+| Answer only when confident (fair test, 2020-2026) | 53.3% on 58% of days vs 52.4% for the rule; p = 0.064 after correction |
 | Tuning experiment (2020-2026, next day) | Tuned 53.2%, current 52.5%, simple rule 51.8%; gain over current p = 0.18 |
 
 ## 3. Demo script (90 seconds)
@@ -29,8 +31,9 @@ Read section 1 until you can say it without looking. Say answers in your own wor
 3. Point at the orange badge and the grey card: "It tells the user it has not beaten the simple rule."
 4. **Why** tab: "Green bars push towards up, red towards down."
 5. **Backtest** page: drag the cost slider. "When trading costs money, the gain disappears."
-6. **Can you beat it?** page: let the class guess one round. This wakes everyone up.
-7. If asked about the course or the tuning: **Results and method** page, then its tabs.
+6. **Track record** page: "Every prediction, checked. More confident predictions are right more often, but not enough to beat the simple rule for sure."
+7. **Can you beat it?** page: let the class guess one round. This wakes everyone up.
+8. If asked about the course or the tuning: **Results and method** page, then its tabs.
 
 If the app fails, do not debug in front of the class. Use the dashboard slide and continue.
 
@@ -59,6 +62,15 @@ Not after costs. With free trading it did about as well as simply holding the sh
 
 **Did you try to make it more accurate?**
 Yes. I tried 42 settings per horizon: tuned Logistic Regression, Random Forest, Gradient Boosting (the same family as XGBoost) and an LSTM neural network, with and without 7 market-wide features. I chose using 2010 to 2019 only, then tested once on 2020 to 2026. The best next-day model reached 53.2%. On the same period my current model gets 52.5% and "repeat the last move" gets 51.8%. So it beats the simple rule (p = 0.01), but it is not reliably better than my current model (p = 0.18). Seven-day accuracy did not improve at all.
+
+**What is your model's correctness rate, really?**
+Next day: right 51.8% of 39,174 tested predictions. Seven days: 49.8% of 39,102. The Track record page shows it by stock, by year and by confidence. When it says DOWN it is right 53.7%, but that is mostly because prices fell slightly more often than they rose, which is why I always compare with a simple rule.
+
+**Is it more accurate when it is more confident?**
+Yes, a little. The most confident fifth of next-day predictions was right 53.4%, the least confident 50.4%. In a fair test, I chose the cut-off on 2013 to 2019 and used it unchanged on 2020 to 2026. Answering only on confident days gave 53.3%, against 52.4% for the simple rule on the same days. That is p = 0.016, but I ran four such tests, so after correction it is p = 0.064. Promising, not proven. Each forecast card now tells the user how often the model was right at today's level of confidence.
+
+**How could it be made better?**
+Three routes showed small gains that I could not prove: answering only when confident, market-wide features, and tuning. An LSTM and longer horizons did not help. The next steps are outside data such as the KSE-100 index, oil and the dollar rate, news sentiment, and checking live predictions for a quarter.
 
 **Then why didn't you switch to the tuned model?**
 Three reasons. The gain over my current model could be luck (p = 0.18). On the tuning years it scored 54.9%, then dropped to 53.2% on new data, which shows how tuning flatters a model. And after 0.15% trading costs it earns 20% a year against 30% for just holding, so it is still not useful for trading. Changing the app for a gain I cannot prove would be overclaiming.
@@ -122,7 +134,7 @@ My first app had big BUY and SELL arrows. They looked impressive, but I had no p
 *Confidentiality:* no personal data. *Competence:* only methods I can explain. *Intellectual property:* sources cited, licences respected, price data not republished. *Computer misuse:* no bypassing of logins or limits.
 
 **What are the four software process activities?**
-Specification (`docs/SRS.md`), development (the code), validation (22 tests and walk-forward), evolution (the monitoring and retraining plan).
+Specification (`docs/SRS.md`), development (the code), validation (34 automated tests, walk-forward and the prediction audit), evolution (the monitoring and retraining plan).
 
 **Which attribute of good software matters most here?**
 Dependability, because a wrong forecast can cost money. Then maintainability: one settings file, comments and tests.

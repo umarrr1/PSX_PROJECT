@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.5.0 (2026-12-12): prediction audit and track record
+
+### Added
+* **Track record** page: every tested prediction, overall, over time, by stock, by year and by confidence, with a table of every idea tried to improve accuracy.
+* Forecast cards say how often the model was right when it was as confident as now, and for this stock.
+* **Track record** tab on the stock page: past next-day predictions marked right or wrong, and the last 15 in a table.
+* `psx_insight/audit.py` and `scripts/prediction_audit.py`; write-up in `docs/PREDICTION_AUDIT.md`.
+* 12 new tests: 3 unit tests for the audit, and 9 tests that run the real dashboard (`tests/test_app.py`). 34 in total.
+
+### Changed
+* The prediction log location is looked up when used, so tests write to a temporary file and never touch the real log.
+
+### Result
+* More confident predictions are right more often (53.4% vs 50.4%). Answering only when confident gave 53.3% vs 52.4% for the rule on 2020-2026, but p = 0.064 after correction: promising, not proven.
+
 ## 2.4.0 (2026-12-12): interface redesign
 
 ### Changed
