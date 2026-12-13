@@ -32,20 +32,24 @@ def verdict(wf):
 
 
 rows = []
-for h, m in metas.items():
+for m in metas.values():
     wf = m["walk_forward"]
-    rows.append(f"| {m['label']} | {pct(wf['accuracy'])} ({pct(wf['acc_ci'][0])}–{pct(wf['acc_ci'][1])}) "
-                f"| {pct(wf['balanced_accuracy'])} | {wf['brier']:.4f} | {wf['best_baseline']}: "
-                f"{pct(wf['baseline_accuracy'])} | {verdict(wf)} | {pct(m['range_coverage']['observed'])} |")
+    rows.append(
+        f"| {m['label']} | {pct(wf['accuracy'])} ({pct(wf['acc_ci'][0])}–{pct(wf['acc_ci'][1])}) "
+        f"| {pct(wf['balanced_accuracy'])} | {wf['brier']:.4f} | {wf['best_baseline']}: "
+        f"{pct(wf['baseline_accuracy'])} | {verdict(wf)} | {pct(m['range_coverage']['observed'])} |"
+    )
 
 stock_lines = []
 for h in metas:
     t = pd.read_csv(config.REPORT_DIR / f"ticker_h{h}.csv")
     better = t[(t["p_adj_bh"] < config.ALPHA) & (t["model_acc"] > t["baseline_acc"])]["ticker"].tolist()
     worse = t[(t["p_adj_bh"] < config.ALPHA) & (t["model_acc"] < t["baseline_acc"])]["ticker"].tolist()
-    stock_lines.append(f"* {metas[h]['label']}: significantly better than baseline for "
-                       f"{', '.join(better) or 'no stock'}; significantly worse for "
-                       f"{', '.join(worse) or 'no stock'} (Benjamini-Hochberg adjusted, alpha 0.05).")
+    stock_lines.append(
+        f"* {metas[h]['label']}: significantly better than baseline for "
+        f"{', '.join(better) or 'no stock'}; significantly worse for "
+        f"{', '.join(worse) or 'no stock'} (Benjamini-Hochberg adjusted, alpha 0.05)."
+    )
 
 card = f"""# Model card: PSX Insight direction ensemble
 

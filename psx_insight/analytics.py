@@ -12,7 +12,7 @@ import pandas as pd
 
 from . import config
 
-DAYS_PER_YEAR = 250                    # approximate PSX trading days
+DAYS_PER_YEAR = 250  # approximate PSX trading days
 BACKTEST_PATH = config.REPORT_DIR / "backtest_h1.csv"
 STRATEGIES = {"model": "pred_model", "persistence": "pred_persistence"}
 
@@ -30,14 +30,16 @@ def performance(returns: pd.Series) -> dict:
     growth = (1 + r).cumprod()
     start = pd.Series([1.0], index=[r.index[0] - pd.Timedelta(days=1)])
     years = len(r) / DAYS_PER_YEAR
-    return {"total": float(growth.iloc[-1] - 1),
-            "annual": float(growth.iloc[-1] ** (1 / years) - 1),
-            "volatility": float(r.std() * np.sqrt(DAYS_PER_YEAR)),
-            "max_drawdown": float(drawdown(pd.concat([start, growth])).min()),
-            "worst_day": float(r.min()),
-            # Historical value at risk: on 95% of past days the loss was smaller.
-            "var95": float(-np.quantile(r, 0.05)),
-            "up_days": float((r > 0).mean())}
+    return {
+        "total": float(growth.iloc[-1] - 1),
+        "annual": float(growth.iloc[-1] ** (1 / years) - 1),
+        "volatility": float(r.std() * np.sqrt(DAYS_PER_YEAR)),
+        "max_drawdown": float(drawdown(pd.concat([start, growth])).min()),
+        "worst_day": float(r.min()),
+        # Historical value at risk: on 95% of past days the loss was smaller.
+        "var95": float(-np.quantile(r, 0.05)),
+        "up_days": float((r > 0).mean()),
+    }
 
 
 def close_table(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:

@@ -20,39 +20,61 @@ import pandas as pd
 from . import config
 
 LOG_PATH = config.LOG_DIR / "prediction_log.csv"
-LOG_COLUMNS = ["logged_utc", "model_version", "ticker", "horizon", "data_date",
-               "close_at_prediction", "p_up", "predicted", "resolved_date",
-               "close_at_resolution", "actual", "correct"]
+LOG_COLUMNS = [
+    "logged_utc",
+    "model_version",
+    "ticker",
+    "horizon",
+    "data_date",
+    "close_at_prediction",
+    "p_up",
+    "predicted",
+    "resolved_date",
+    "close_at_resolution",
+    "actual",
+    "correct",
+]
 
 
 # ---------------------------------------------------------------- audit log
 def read_log(path=None) -> pd.DataFrame:
-    path = path or LOG_PATH       # looked up at call time, so tests can redirect it
+    path = path or LOG_PATH  # looked up at call time, so tests can redirect it
     if not path.exists():
         return pd.DataFrame(columns=LOG_COLUMNS)
     return pd.read_csv(path, dtype={"ticker": str})
 
 
-def log_prediction(ticker: str, horizon: int, data_date, close: float, p_up: float,
-                   model_version: str, path=None) -> bool:
+def log_prediction(
+    ticker: str, horizon: int, data_date, close: float, p_up: float, model_version: str, path=None
+) -> bool:
     """Append one prediction. The same (ticker, horizon, data date, model
     version) is logged only once. Returns True if a new row was written."""
     path = path or LOG_PATH
     path.parent.mkdir(parents=True, exist_ok=True)
     log = read_log(path)
     data_date = str(pd.Timestamp(data_date).date())
-    dup = ((log["ticker"] == ticker) & (log["horizon"].astype(str) == str(horizon))
-           & (log["data_date"] == data_date) & (log["model_version"] == model_version))
+    dup = (
+        (log["ticker"] == ticker)
+        & (log["horizon"].astype(str) == str(horizon))
+        & (log["data_date"] == data_date)
+        & (log["model_version"] == model_version)
+    )
     if dup.any():
         return False
     row = {c: np.nan for c in LOG_COLUMNS}
-    row.update({"logged_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                "model_version": model_version, "ticker": ticker, "horizon": horizon,
-                "data_date": data_date, "close_at_prediction": round(float(close), 4),
-                "p_up": round(float(p_up), 4),
-                "predicted": "UP" if p_up >= config.DECISION_THRESHOLD else "DOWN"})
-    pd.DataFrame([row], columns=LOG_COLUMNS).to_csv(path, mode="a", header=not path.exists(),
-                                                    index=False)
+    row.update(
+        {
+            "logged_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "model_version": model_version,
+            "ticker": ticker,
+            "horizon": horizon,
+            "data_date": data_date,
+            "close_at_prediction": round(float(close), 4),
+            "p_up": round(float(p_up), 4),
+            "predicted": "UP" if p_up >= config.DECISION_THRESHOLD else "DOWN",
+        }
+    )
+    pd.DataFrame([row], columns=LOG_COLUMNS).to_csv(path, mode="a", header=not path.exists(), index=False)
     return True
 
 
@@ -78,11 +100,15 @@ def resolve_log(prices: dict[str, pd.DataFrame], path=None) -> pd.DataFrame:
             continue
         pos = dates.get_loc(d0) + int(r["horizon"])
         if pos >= len(dates):
-            continue                       # horizon not reached yet
+            continue  # horizon not reached yet
         close_then = float(df["Close"].iloc[pos])
         actual = "UP" if close_then > float(df["Close"].iloc[pos - int(r["horizon"])]) else "DOWN"
         log.loc[i, ["resolved_date", "close_at_resolution", "actual", "correct"]] = [
-            str(dates[pos].date()), round(close_then, 4), actual, int(actual == r["predicted"])]
+            str(dates[pos].date()),
+            round(close_then, 4),
+            actual,
+            int(actual == r["predicted"]),
+        ]
     log.to_csv(path, index=False)
     return log
 
@@ -99,8 +125,7 @@ def psi(edges: list[float], recent: np.ndarray) -> float:
     edges = np.asarray(edges, float)
     inner = edges[1:-1]
     expected = np.full(len(edges) - 1, 1.0 / (len(edges) - 1))
-    counts = np.bincount(np.searchsorted(inner, recent[~np.isnan(recent)], side="right"),
-                         minlength=len(expected))
+    counts = np.bincount(np.searchsorted(inner, recent[~np.isnan(recent)], side="right"), minlength=len(expected))
     actual = counts / max(counts.sum(), 1)
     expected, actual = np.clip(expected, 1e-4, None), np.clip(actual, 1e-4, None)
     return float(np.sum((actual - expected) * np.log(actual / expected)))
@@ -111,6 +136,5 @@ def drift_table(feature_edges: dict, recent: pd.DataFrame) -> pd.DataFrame:
     for feat, edges in feature_edges.items():
         value = psi(edges, recent[feat].to_numpy(float))
         status = "stable" if value < 0.10 else "moderate shift" if value < 0.25 else "major shift"
-        rows.append({"feature": config.FEATURE_LABELS.get(feat, feat), "psi": value,
-                     "status": status})
+        rows.append({"feature": config.FEATURE_LABELS.get(feat, feat), "psi": value, "status": status})
     return pd.DataFrame(rows).sort_values("psi", ascending=False)

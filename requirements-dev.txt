@@ -1,0 +1,4 @@
+# Extra tools for development. Not needed to run the app or the pipeline.
+# Install:  pip install -r requirements.txt -r requirements-dev.txt
+ruff==0.17.7          # code style and lint checks (settings in pyproject.toml)
+tensorflow==2.21.0    # only for the LSTM in scripts/tuning_experiment.py

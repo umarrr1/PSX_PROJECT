@@ -17,8 +17,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from psx_insight import config, data, monitoring  # noqa: E402
 
-HAVE_DATA = ((ROOT / "artifacts" / "model_h1.joblib").exists()
-             and all((config.CLEAN_DIR / f"{t}.csv").exists() for t in config.STOCKS))
+HAVE_DATA = (ROOT / "artifacts" / "model_h1.joblib").exists() and all(
+    (config.CLEAN_DIR / f"{t}.csv").exists() for t in config.STOCKS
+)
 
 
 def _offline(*args, **kwargs):
@@ -30,6 +31,7 @@ class TestDashboard(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         from streamlit.testing.v1 import AppTest
+
         cls.AppTest = AppTest
         cls.tmp = tempfile.TemporaryDirectory()
         cls.real_log, cls.real_fetch = monitoring.LOG_PATH, data.fetch_recent
@@ -62,6 +64,7 @@ class TestDashboard(unittest.TestCase):
 
     def test_direct_links(self):
         import app as app_module  # noqa: F401  (same slugs as the menu)
+
         for slug, i in {"backtest": 5, "track": 4, "results": 6}.items():
             at = self.app(slug)
             self.assertEqual(at.sidebar.radio[0].value, at.sidebar.radio[0].options[i])
@@ -75,11 +78,11 @@ class TestDashboard(unittest.TestCase):
             text = self.text(at)
             self.assertIn("chance of a rise", text, option)
             self.assertIn("When the model was this confident", text, option)
-            self.assertIn("Offline mode", text, option)       # saved prices are labelled
+            self.assertIn("Offline mode", text, option)  # saved prices are labelled
 
     def test_predictions_are_logged_once(self):
         at = self.app("stock")
-        at.run()                                              # same stock again: no duplicate
+        at.run()  # same stock again: no duplicate
         log = monitoring.read_log()
         self.assertEqual(len(log), len(log.drop_duplicates(["ticker", "horizon", "data_date"])))
         self.assertGreaterEqual(len(log), 2)

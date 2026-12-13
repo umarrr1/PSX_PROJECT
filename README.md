@@ -1,5 +1,9 @@
 # PSX Insight
 
+[![tests](https://github.com/umarrr1/PSX_PROJECT/actions/workflows/tests.yml/badge.svg)](https://github.com/umarrr1/PSX_PROJECT/actions/workflows/tests.yml)
+![Python 3.11](https://img.shields.io/badge/python-3.11-blue)
+![Licence: MIT](https://img.shields.io/badge/licence-MIT-green)
+
 Semester project for Professional Practices (Data Science), IMS Peshawar, December 2026.
 Umar Qasim (Roll No. 100). Instructor: Sir Arbab Waseem Abbas.
 
@@ -14,6 +18,8 @@ days the model had never seen, it gets about 52%, which is what "repeat yesterda
 move" also gets.
 
 > This is a student project, not financial advice. Please don't trade with it.
+
+![Stock analysis page: forecast cards with tested accuracy, confidence record and the simple rule](docs/screenshots/stock_analysis.png)
 
 ## Quick start
 
@@ -55,6 +61,12 @@ The full check of every past prediction is in `docs/PREDICTION_AUDIT.md`.
 | Can you beat it? | Guess real past price moves and compare your score with the model's |
 | Learn | A short quiz and a glossary |
 
+<details>
+<summary>Track record page (every tested prediction, by time, stock, year and confidence)</summary>
+
+![Track record page](docs/screenshots/track_record.jpg)
+</details>
+
 ## What is where
 
 | Path | Contents |
@@ -65,7 +77,8 @@ The full check of every past prediction is in `docs/PREDICTION_AUDIT.md`.
 | `tests/` | Unit tests (look-ahead, leakage, cleaning, statistics, audit log) and tests that run the dashboard |
 | `artifacts/` | Trained models (`model_h1`, `model_h7`) and their metadata |
 | `reports/` | Evaluation tables (CSV), `summary.json`, `cleaning_log.csv`, `figures/` |
-| `docs/` | Model card, data protocol, decision log, ethics checklist, risk register, monitoring plan, requirements, design, test report, user guide, viva guide, course mapping |
+| `docs/` | Model card, data protocol, decision log, ethics checklist, risk register, monitoring plan, requirements, design, test report, user guide, viva guide, course mapping, prediction audit, tuning experiment, screenshots |
+| `pyproject.toml` | Project details and the lint settings |
 | `report/` | Final report, progress report, slides, and the scripts that build them |
 | `logs/prediction_log.csv` | Audit log of every prediction shown in the app |
 | `notebooks/` | Exploratory notebooks from the first project phases (historical record) |
@@ -82,6 +95,22 @@ gap equal to the horizon, and tested on the next quarter. It is compared with th
 baselines (majority class, persistence, always UP) using block-bootstrap confidence
 intervals, a paired block-bootstrap test and Benjamini-Hochberg correction. Explanations come from
 permutation importance and exact Logistic Regression contributions.
+
+## Development
+
+```bash
+pip install -r requirements-dev.txt       # ruff, and TensorFlow for the tuning experiment
+ruff check . && ruff format --check .     # style and lint (settings in pyproject.toml)
+python scripts/prediction_audit.py        # rebuild the track-record tables in reports/audit/
+```
+
+GitHub Actions runs the lint check and the tests on every push. The dashboard
+tests need the local price files, which are not in git, so they are skipped there
+and run locally.
+
+There are two version numbers. The app version (`psx_insight.__version__`, 2.5.2) changes
+with any code or document change. The model version (`2.2.0+data20261204`, shown in the
+app's sidebar) changes only when the models are retrained.
 
 ## Professional practice
 

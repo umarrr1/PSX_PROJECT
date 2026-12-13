@@ -31,15 +31,22 @@ def main() -> None:
         audit.confidence_table(p).to_csv(OUT / f"confidence_h{h}.csv", index=False)
         audit.coverage_curve(p).to_csv(OUT / f"coverage_h{h}.csv", index=False)
         audit.rolling_accuracy(p).to_csv(OUT / f"rolling_h{h}.csv", float_format="%.5f")
-        result[f"h{h}"] = {"summary": audit.summary(p),
-                           "fair_selective": [audit.fair_selective_test(p, coverage=c) for c in (0.5, 0.2)]}
+        result[f"h{h}"] = {
+            "summary": audit.summary(p),
+            "fair_selective": [audit.fair_selective_test(p, coverage=c) for c in (0.5, 0.2)],
+        }
         s = result[f"h{h}"]["summary"]
-        print(f"h={h}: {s['n']:,} predictions, right {s['accuracy']:.1%} (rule {s['rule_accuracy']:.1%}); "
-              f"UP calls right {s['up_right']:.1%}, DOWN calls right {s['down_right']:.1%}")
+        print(
+            f"h={h}: {s['n']:,} predictions, right {s['accuracy']:.1%} (rule {s['rule_accuracy']:.1%}); "
+            f"UP calls right {s['up_right']:.1%}, DOWN calls right {s['down_right']:.1%}"
+        )
         for f in result[f"h{h}"]["fair_selective"]:
-            print(f"   keep top {f['target_coverage']:.0%} (cut-off from 2013-2019): 2020+ accuracy "
-                  f"{f['kept_accuracy']:.1%} on {f['kept_share']:.0%} of days vs {f['all_days_accuracy']:.1%} on all; "
-                  f"rule on same days {f['rule_same_days']:.1%}, p = {f.get('vs_rule', {}).get('p_value', float('nan')):.3f}")
+            print(
+                f"   keep top {f['target_coverage']:.0%} (cut-off from 2013-2019): 2020+ accuracy "
+                f"{f['kept_accuracy']:.1%} on {f['kept_share']:.0%} of days vs {f['all_days_accuracy']:.1%} on all; "
+                f"rule on same days {f['rule_same_days']:.1%}, "
+                f"p = {f.get('vs_rule', {}).get('p_value', float('nan')):.3f}"
+            )
     # Four selective tests were run (2 horizons x 2 coverages): correct for that.
     tests = [f for k in result for f in result[k]["fair_selective"] if "vs_rule" in f]
     adj = evaluation.benjamini_hochberg([f["vs_rule"]["p_value"] for f in tests])

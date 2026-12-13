@@ -43,9 +43,9 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
     d["Stoch_K"] = (close - low14) / (high14 - low14).replace(0, np.nan) * 100
     d["Stoch_D"] = d["Stoch_K"].rolling(3).mean()
 
-    true_range = pd.concat([high - low,
-                            (high - close.shift(1)).abs(),
-                            (low - close.shift(1)).abs()], axis=1).max(axis=1)
+    true_range = pd.concat([high - low, (high - close.shift(1)).abs(), (low - close.shift(1)).abs()], axis=1).max(
+        axis=1
+    )
     d["ATR_14"] = true_range.rolling(14).mean()
 
     # --- model features (scale-free) ---------------------------------------

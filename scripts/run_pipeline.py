@@ -38,7 +38,7 @@ from psx_insight.models import Ensemble  # noqa: E402
 
 warnings.filterwarnings("ignore", category=FutureWarning)
 FIG_DIR = config.REPORT_DIR / "figures"
-HOLDOUT_DAYS = 504            # last ~2 years, used only for importance (RQ3)
+HOLDOUT_DAYS = 504  # last ~2 years, used only for importance (RQ3)
 
 
 def collect_and_clean(offline: bool) -> tuple[dict, pd.DataFrame, pd.DataFrame]:
@@ -54,25 +54,39 @@ def collect_and_clean(offline: bool) -> tuple[dict, pd.DataFrame, pd.DataFrame]:
                 print(f"  ! {ticker}: no data from source, skipped")
                 continue
             prov = data.save_raw(ticker, raw)
-            time.sleep(1)                       # polite, low-rate downloading
+            time.sleep(1)  # polite, low-rate downloading
         clean, steps = data.clean(raw, ticker)
         clean.to_csv(config.CLEAN_DIR / f"{ticker}.csv")
         frames[ticker] = clean
         logs.extend(steps)
-        inventory.append({"ticker": ticker, "company": name, "sector": sector,
-                          "raw_rows": prov["rows"], "clean_rows": len(clean),
-                          "first_date": str(clean.index.min().date()),
-                          "last_date": str(clean.index.max().date()),
-                          "downloaded_utc": prov["downloaded_utc"], "sha256": prov["sha256"]})
+        inventory.append(
+            {
+                "ticker": ticker,
+                "company": name,
+                "sector": sector,
+                "raw_rows": prov["rows"],
+                "clean_rows": len(clean),
+                "first_date": str(clean.index.min().date()),
+                "last_date": str(clean.index.max().date()),
+                "downloaded_utc": prov["downloaded_utc"],
+                "sha256": prov["sha256"],
+            }
+        )
         print(f"  {ticker}: {prov['rows']} raw -> {len(clean)} clean rows")
     return frames, data.cleaning_log_frame(logs), pd.DataFrame(inventory)
 
 
 def plot_results(results: dict) -> None:
     FIG_DIR.mkdir(parents=True, exist_ok=True)
-    names = {"model": "Ensemble", "majority": "Majority class", "persistence": "Persistence",
-             "always_up": "Always UP", "member_lr": "Logistic Reg.", "member_rf": "Random Forest",
-             "member_gb": "Gradient Boost."}
+    names = {
+        "model": "Ensemble",
+        "majority": "Majority class",
+        "persistence": "Persistence",
+        "always_up": "Always UP",
+        "member_lr": "Logistic Reg.",
+        "member_rf": "Random Forest",
+        "member_gb": "Gradient Boost.",
+    }
 
     # Fig 1: accuracy with 95% CI, model vs baselines, per horizon
     fig, axes = plt.subplots(1, len(results), figsize=(11, 4), sharey=True)
@@ -80,8 +94,9 @@ def plot_results(results: dict) -> None:
         t = r["overall"]
         y = np.arange(len(t))
         err = [t["accuracy"] - t["acc_ci_low"], t["acc_ci_high"] - t["accuracy"]]
-        colors = ["#1f6feb" if m == "model" else "#8b949e" if m.startswith("member")
-                  else "#d29922" for m in t["method"]]
+        colors = [
+            "#1f6feb" if m == "model" else "#8b949e" if m.startswith("member") else "#d29922" for m in t["method"]
+        ]
         ax.barh(y, t["accuracy"], xerr=err, color=colors, capsize=3)
         ax.axvline(0.5, color="black", lw=0.8, ls="--")
         ax.set_yticks(y, [names[m] for m in t["method"]])
@@ -100,10 +115,22 @@ def plot_results(results: dict) -> None:
             t = r[key]
             ax = axes[i, j]
             x = np.arange(len(t))
-            ax.bar(x - 0.2, t["model_acc"], 0.4, label="Ensemble", color="#1f6feb",
-                   yerr=[t["model_acc"] - t["ci_low"], t["ci_high"] - t["model_acc"]], capsize=2)
-            ax.bar(x + 0.2, t["baseline_acc"], 0.4, label=f"Best baseline ({t['baseline'].iloc[0]})",
-                   color="#d29922")
+            ax.bar(
+                x - 0.2,
+                t["model_acc"],
+                0.4,
+                label="Ensemble",
+                color="#1f6feb",
+                yerr=[t["model_acc"] - t["ci_low"], t["ci_high"] - t["model_acc"]],
+                capsize=2,
+            )
+            ax.bar(
+                x + 0.2,
+                t["baseline_acc"],
+                0.4,
+                label=f"Best baseline ({t['baseline'].iloc[0]})",
+                color="#d29922",
+            )
             ax.set_xticks(x, t[key].astype(str), rotation=45 if key == "year" else 20, fontsize=8)
             ax.axhline(0.5, color="black", lw=0.8, ls="--")
             ax.set_ylim(0.35, 0.70)
@@ -175,9 +202,15 @@ def main() -> None:
     last_date = max(pd.to_datetime(inventory["last_date"]))
     version = f"{__version__}+data{last_date:%Y%m%d}"
 
-    results, summary = {}, {"model_version": version,
-                            "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                            "stocks": list(frames), "horizons": {}}
+    results, summary = (
+        {},
+        {
+            "model_version": version,
+            "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "stocks": list(frames),
+            "horizons": {},
+        },
+    )
     for h in config.HORIZONS:
         print(f"\n3. Walk-forward evaluation, horizon {h}")
         panel = evaluation.build_panel(frames, h)
@@ -185,12 +218,14 @@ def main() -> None:
         preds.to_csv(config.REPORT_DIR / f"wf_predictions_h{h}.csv", index=False)
         preds["year"] = pd.to_datetime(preds["Date"]).dt.year
 
-        r = {"overall": evaluation.overall_table(preds),
-             "ticker": evaluation.group_table(preds, "ticker"),
-             "sector": evaluation.group_table(preds, "sector"),
-             "year": evaluation.group_table(preds, "year"),
-             "calibration": evaluation.calibration_table(preds),
-             "leakage": evaluation.leakage_experiment(panel, preds, h)}
+        r = {
+            "overall": evaluation.overall_table(preds),
+            "ticker": evaluation.group_table(preds, "ticker"),
+            "sector": evaluation.group_table(preds, "sector"),
+            "year": evaluation.group_table(preds, "year"),
+            "calibration": evaluation.calibration_table(preds),
+            "leakage": evaluation.leakage_experiment(panel, preds, h),
+        }
         base = evaluation.best_baseline(preds)
         pc = evaluation.add_correct_columns(preds)
         mc = evaluation.mcnemar_exact(pc["ok_model"], pc[f"ok_{base}"])
@@ -204,9 +239,12 @@ def main() -> None:
         hold = panel[panel["Date"] >= split]
         imp_model = Ensemble().fit(train[config.FEATURES], train["y"])
         r["importance"] = explain.permutation_importance(imp_model, hold[config.FEATURES], hold["y"])
-        per_stock = pd.DataFrame({t: explain.permutation_importance(
-            imp_model, g[config.FEATURES], g["y"], n_repeats=3)
-            for t, g in hold.groupby("ticker")})
+        per_stock = pd.DataFrame(
+            {
+                t: explain.permutation_importance(imp_model, g[config.FEATURES], g["y"], n_repeats=3)
+                for t, g in hold.groupby("ticker")
+            }
+        )
         consistency = explain.importance_consistency(per_stock)
         per_stock.to_csv(config.REPORT_DIR / f"importance_per_stock_h{h}.csv")
 
@@ -220,16 +258,22 @@ def main() -> None:
         final = Ensemble().fit(panel[config.FEATURES], panel["y"])
         ov = r["overall"].set_index("method")
         meta = {
-            "model_version": version, "horizon": h, "label": config.HORIZONS[h],
+            "model_version": version,
+            "horizon": h,
+            "label": config.HORIZONS[h],
             "trained_utc": summary["generated_utc"],
             "train_rows": int(len(panel)),
             "train_period": [str(panel["Date"].min().date()), str(panel["Date"].max().date())],
-            "stocks": list(frames), "features": config.FEATURES,
-            "weights": config.ENSEMBLE_WEIGHTS, "threshold": config.DECISION_THRESHOLD,
+            "stocks": list(frames),
+            "features": config.FEATURES,
+            "weights": config.ENSEMBLE_WEIGHTS,
+            "threshold": config.DECISION_THRESHOLD,
             "walk_forward": {
                 "test_rows": int(len(preds)),
-                "test_period": [str(pd.Timestamp(preds["Date"].min()).date()),
-                                str(pd.Timestamp(preds["Date"].max()).date())],
+                "test_period": [
+                    str(pd.Timestamp(preds["Date"].min()).date()),
+                    str(pd.Timestamp(preds["Date"].max()).date()),
+                ],
                 "accuracy": float(ov.loc["model", "accuracy"]),
                 "acc_ci": [float(ov.loc["model", "acc_ci_low"]), float(ov.loc["model", "acc_ci_high"])],
                 "balanced_accuracy": float(ov.loc["model", "balanced_accuracy"]),
@@ -244,8 +288,7 @@ def main() -> None:
             "sector_chi2": chi,
             "importance_consistency": consistency,
             "global_importance": r["importance"].to_dict(),
-            "drift_edges": {f: monitoring.quantile_edges(panel[f].to_numpy(float))
-                            for f in config.FEATURES},
+            "drift_edges": {f: monitoring.quantile_edges(panel[f].to_numpy(float)) for f in config.FEATURES},
         }
         joblib.dump(final, config.ARTIFACT_DIR / f"model_h{h}.joblib", compress=3)
         (config.ARTIFACT_DIR / f"model_h{h}.json").write_text(json.dumps(meta, indent=2))
@@ -256,9 +299,11 @@ def main() -> None:
     plot_results(results)
     print("\n6. Dependence-aware robustness checks")
     import robust_checks
+
     robust_checks.main()
     print("\n7. Backtest with trading costs")
     import run_backtest
+
     run_backtest.main()
     print(f"\nDone in {(time.time() - t0) / 60:.1f} min. Version {version}")
 

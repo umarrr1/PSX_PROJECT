@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from psx_insight import analytics, config, evaluation  # noqa: E402
 
-COSTS = [0.0, 0.0005, 0.001, 0.0015, 0.0025]      # per trade, one way
+COSTS = [0.0, 0.0005, 0.001, 0.0015, 0.0025]  # per trade, one way
 
 
 def main() -> None:
@@ -32,7 +32,10 @@ def main() -> None:
             gap = (nets[n] - nets["buy_hold"]).rename("gain").reset_index()
             row[f"{n}_vs_buy_hold"] = evaluation.paired_block_test(gap, "gain")
         out["by_cost"][str(c)] = row
-        print(f"cost {c:.2%}:", {n: f"{row[n]['annual']:+.1%}/yr, worst fall {row[n]['max_drawdown']:.0%}" for n in nets})
+        print(
+            f"cost {c:.2%}:",
+            {n: f"{row[n]['annual']:+.1%}/yr, worst fall {row[n]['max_drawdown']:.0%}" for n in nets},
+        )
     for n in ("model", "persistence"):
         out[f"{n}_break_even"] = analytics.break_even_cost(daily, n)
         out[f"{n}_trades_per_year"] = float(daily[f"{n}_turnover"].mean() * analytics.DAYS_PER_YEAR)

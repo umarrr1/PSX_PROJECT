@@ -9,11 +9,11 @@ from pathlib import Path
 
 # ---------------------------------------------------------------- paths
 ROOT = Path(__file__).resolve().parent.parent
-RAW_DIR = ROOT / "data" / "raw"            # unchanged downloads (not committed)
-CLEAN_DIR = ROOT / "data" / "clean"        # cleaned versions (not committed)
-ARTIFACT_DIR = ROOT / "artifacts"          # trained models + metadata
-REPORT_DIR = ROOT / "reports"              # evaluation tables and figures
-LOG_DIR = ROOT / "logs"                    # prediction audit log
+RAW_DIR = ROOT / "data" / "raw"  # unchanged downloads (not committed)
+CLEAN_DIR = ROOT / "data" / "clean"  # cleaned versions (not committed)
+ARTIFACT_DIR = ROOT / "artifacts"  # trained models + metadata
+REPORT_DIR = ROOT / "reports"  # evaluation tables and figures
+LOG_DIR = ROOT / "logs"  # prediction audit log
 
 # ---------------------------------------------------------------- data
 # Source: Yahoo Finance via the open-source `yfinance` library.
@@ -52,15 +52,22 @@ HORIZONS = {1: "Next trading day", 7: "7 trading days"}
 # All features are scale-free (ratios, oscillators, returns) so that one
 # model can be trained on several stocks with very different price levels.
 FEATURES = [
-    "ret_1", "ret_5", "ret_10", "ret_20",
+    "ret_1",
+    "ret_5",
+    "ret_10",
+    "ret_20",
     "vol_20",
     "rsi_14",
-    "macd_norm", "macd_hist_norm",
-    "bb_position", "bb_width_norm",
-    "stoch_k", "stoch_d",
+    "macd_norm",
+    "macd_hist_norm",
+    "bb_position",
+    "bb_width_norm",
+    "stoch_k",
+    "stoch_d",
     "atr_norm",
     "volume_ratio",
-    "price_vs_sma20", "price_vs_sma50",
+    "price_vs_sma20",
+    "price_vs_sma50",
     "sma_cross",
 ]
 
@@ -86,12 +93,12 @@ FEATURE_LABELS = {
 
 # ---------------------------------------------------------------- model
 ENSEMBLE_WEIGHTS = {"lr": 0.2, "rf": 0.4, "gb": 0.4}
-DECISION_THRESHOLD = 0.5      # fixed; never tuned on test data
+DECISION_THRESHOLD = 0.5  # fixed; never tuned on test data
 RANDOM_SEED = 42
 
 # ---------------------------------------------------------------- validation
-MIN_TRAIN_DAYS = 756          # ~3 years of trading days before the first test
-TEST_BLOCK_DAYS = 63          # ~1 quarter per walk-forward fold
+MIN_TRAIN_DAYS = 756  # ~3 years of trading days before the first test
+TEST_BLOCK_DAYS = 63  # ~1 quarter per walk-forward fold
 N_BOOTSTRAP = 1000
-BOOTSTRAP_BLOCK = 20          # trading days per block (keeps autocorrelation)
+BOOTSTRAP_BLOCK = 20  # trading days per block (keeps autocorrelation)
 ALPHA = 0.05

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.2 (2026-12-13): project housekeeping
+
+* Code formatted and checked with ruff (settings in `pyproject.toml`). Fixed the warnings it found: an unused import, unused loop variables, and over-long lines.
+* GitHub Actions now runs a lint job as well as the tests.
+* Added `pyproject.toml`, `requirements-dev.txt` (ruff, and TensorFlow for the tuning experiment) and `.gitattributes`.
+* Stopped tracking `.vscode/`, which was already listed in `.gitignore`.
+* README: status badges, screenshots, a development section, and a note on the app and model version numbers.
+* No change to models or results.
+
 ## 2.5.1 (2026-12-13): plainer writing
 
 * Rewrote the report, slides, speaker notes, viva guide, README, audit write-up and app text in plainer language: fewer stock phrases ("honest", "not X but Y"), concrete details instead of slogans, no bold-label bullet lists in the README.

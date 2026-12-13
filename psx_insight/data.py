@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
 import pandas as pd
@@ -33,6 +33,7 @@ SPLIT_RATIOS = (2, 2.5, 3, 4, 5, 9, 10)
 @dataclass
 class CleaningStep:
     """One line of the cleaning log."""
+
     ticker: str
     step: str
     rows_affected: int
@@ -112,8 +113,7 @@ def repair_splits(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     return out, int((factor != 1).sum())
 
 
-def clean(df: pd.DataFrame, ticker: str, start: str = config.START_DATE
-          ) -> tuple[pd.DataFrame, list[CleaningStep]]:
+def clean(df: pd.DataFrame, ticker: str, start: str = config.START_DATE) -> tuple[pd.DataFrame, list[CleaningStep]]:
     """Apply the documented cleaning rules and return (clean data, log).
 
     Rules, in order:
@@ -133,38 +133,77 @@ def clean(df: pd.DataFrame, ticker: str, start: str = config.START_DATE
 
     dup = out.index.duplicated(keep="first")
     out = out[~dup]
-    log.append(CleaningStep(ticker, "1. duplicate dates", int(dup.sum()), "removed",
-                            "same date appeared more than once"))
+    log.append(
+        CleaningStep(ticker, "1. duplicate dates", int(dup.sum()), "removed", "same date appeared more than once")
+    )
 
     before = out.index < pd.Timestamp(start)
     out = out[~before]
-    log.append(CleaningStep(ticker, "2. before study start", int(before.sum()), "removed",
-                            f"outside study period (starts {start}; excludes 2008 price freeze)"))
+    log.append(
+        CleaningStep(
+            ticker,
+            "2. before study start",
+            int(before.sum()),
+            "removed",
+            f"outside study period (starts {start}; excludes 2008 price freeze)",
+        )
+    )
 
     missing = out[PRICE_COLS].isna().any(axis=1)
     out = out[~missing]
-    log.append(CleaningStep(ticker, "3. missing values", int(missing.sum()), "removed",
-                            "a price or volume field was empty"))
+    log.append(
+        CleaningStep(ticker, "3. missing values", int(missing.sum()), "removed", "a price or volume field was empty")
+    )
 
     zero_vol = out["Volume"] <= 0
     out = out[~zero_vol]
-    log.append(CleaningStep(ticker, "4. zero-volume days", int(zero_vol.sum()), "removed",
-                            "exchange holiday or stale bar repeated by the data source"))
+    log.append(
+        CleaningStep(
+            ticker,
+            "4. zero-volume days",
+            int(zero_vol.sum()),
+            "removed",
+            "exchange holiday or stale bar repeated by the data source",
+        )
+    )
 
-    bad = ((out[["Open", "High", "Low", "Close"]] <= 0).any(axis=1)
-           | (out["High"] + 1e-9 < out[["Open", "Close"]].max(axis=1))
-           | (out["Low"] - 1e-9 > out[["Open", "Close"]].min(axis=1)))
+    bad = (
+        (out[["Open", "High", "Low", "Close"]] <= 0).any(axis=1)
+        | (out["High"] + 1e-9 < out[["Open", "Close"]].max(axis=1))
+        | (out["Low"] - 1e-9 > out[["Open", "Close"]].min(axis=1))
+    )
     out = out[~bad]
-    log.append(CleaningStep(ticker, "5. impossible prices", int(bad.sum()), "removed",
-                            "non-positive price or High/Low inconsistent with Open/Close"))
+    log.append(
+        CleaningStep(
+            ticker,
+            "5. impossible prices",
+            int(bad.sum()),
+            "removed",
+            "non-positive price or High/Low inconsistent with Open/Close",
+        )
+    )
 
     out, n_splits = repair_splits(out)
-    log.append(CleaningStep(ticker, "6. split errors", n_splits, "repaired",
-                            "source mixed prices from before and after a share split"))
+    log.append(
+        CleaningStep(
+            ticker,
+            "6. split errors",
+            n_splits,
+            "repaired",
+            "source mixed prices from before and after a share split",
+        )
+    )
 
     extreme = out["Close"].pct_change().abs() > EXTREME_MOVE
-    log.append(CleaningStep(ticker, "7. extreme daily moves", int(extreme.sum()), "flagged, kept",
-                            f"move above {EXTREME_MOVE:.0%}; real events are kept, listed for review"))
+    log.append(
+        CleaningStep(
+            ticker,
+            "7. extreme daily moves",
+            int(extreme.sum()),
+            "flagged, kept",
+            f"move above {EXTREME_MOVE:.0%}; real events are kept, listed for review",
+        )
+    )
 
     log.append(CleaningStep(ticker, "8. clean rows", len(out), "none", "rows used for analysis"))
     return out, log

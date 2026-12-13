@@ -29,8 +29,7 @@ def synthetic_prices(n=400, seed=0, start="2015-01-01"):
     low = np.minimum(open_, close) * (1 - rng.uniform(0, 0.01, n))
     vol = rng.integers(100_000, 1_000_000, n).astype(float)
     idx = pd.bdate_range(start, periods=n, name="Date")
-    return pd.DataFrame({"Open": open_, "High": high, "Low": low, "Close": close,
-                         "Volume": vol}, index=idx)
+    return pd.DataFrame({"Open": open_, "High": high, "Low": low, "Close": close, "Volume": vol}, index=idx)
 
 
 class TestFeatures(unittest.TestCase):
@@ -39,7 +38,7 @@ class TestFeatures(unittest.TestCase):
         df = synthetic_prices()
         a = add_indicators(df)
         changed = df.copy()
-        changed.iloc[300:, :4] *= 1.5            # shock everything after day 300
+        changed.iloc[300:, :4] *= 1.5  # shock everything after day 300
         b = add_indicators(changed)
         pd.testing.assert_frame_equal(a[config.FEATURES].iloc[:300], b[config.FEATURES].iloc[:300])
 
@@ -49,7 +48,7 @@ class TestFeatures(unittest.TestCase):
         t = 10
         expected = float(df["Close"].iloc[t + 7] > df["Close"].iloc[t])
         self.assertEqual(d["target_7"].iloc[t], expected)
-        self.assertTrue(d["target_7"].iloc[-7:].isna().all())   # unknown future
+        self.assertTrue(d["target_7"].iloc[-7:].isna().all())  # unknown future
 
     def test_features_scale_free(self):
         """Multiplying all prices by 10 must leave the model inputs unchanged."""
@@ -64,10 +63,10 @@ class TestFeatures(unittest.TestCase):
 class TestCleaning(unittest.TestCase):
     def test_rules_and_log(self):
         df = synthetic_prices(30)
-        df = pd.concat([df, df.iloc[[5]]])                    # duplicate date
-        df.iloc[10, df.columns.get_loc("Volume")] = 0         # holiday bar
-        df.iloc[12, df.columns.get_loc("High")] = 1.0         # impossible High
-        df.iloc[14, df.columns.get_loc("Close")] = np.nan     # missing value
+        df = pd.concat([df, df.iloc[[5]]])  # duplicate date
+        df.iloc[10, df.columns.get_loc("Volume")] = 0  # holiday bar
+        df.iloc[12, df.columns.get_loc("High")] = 1.0  # impossible High
+        df.iloc[14, df.columns.get_loc("Close")] = np.nan  # missing value
         clean, log = data.clean(df, "TEST", start="2000-01-01")
         steps = {s.step: s.rows_affected for s in log}
         self.assertEqual(steps["1. duplicate dates"], 1)
@@ -77,21 +76,20 @@ class TestCleaning(unittest.TestCase):
         self.assertEqual(len(clean), 27)
         self.assertTrue(clean.index.is_monotonic_increasing)
 
-
     def test_split_errors_are_repaired(self):
         """A 5-for-1 split, recorded inconsistently, must not look like a crash."""
         good = synthetic_prices(60)
         bad = good.copy()
         cols = ["Open", "High", "Low", "Close"]
-        bad.iloc[:30, :4] *= 5               # before the split: old prices
-        bad.iloc[10:13, :4] /= 5             # three days wrongly on the new basis
+        bad.iloc[:30, :4] *= 5  # before the split: old prices
+        bad.iloc[10:13, :4] /= 5  # three days wrongly on the new basis
         fixed, n = data.repair_splits(bad)
         self.assertEqual(n, 3)
         pd.testing.assert_frame_equal(fixed[cols], good[cols])
 
     def test_real_moves_are_not_repaired(self):
         good = synthetic_prices(60)
-        good.iloc[30:, :4] *= 0.86           # a genuine 14% fall
+        good.iloc[30:, :4] *= 0.86  # a genuine 14% fall
         fixed, n = data.repair_splits(good)
         self.assertEqual(n, 0)
         pd.testing.assert_frame_equal(fixed, good)
@@ -103,9 +101,10 @@ class TestValidation(unittest.TestCase):
         for h in (1, 7):
             for train, test in evaluation.walk_forward_folds(dates, h, min_train=500, block=63):
                 self.assertLess(train.max(), test.min())
-                gap = np.searchsorted(np.array(sorted(dates)), test.min()) - \
-                    np.searchsorted(np.array(sorted(dates)), train.max())
-                self.assertGreater(gap, h)        # labels of training rows end before test
+                gap = np.searchsorted(np.array(sorted(dates)), test.min()) - np.searchsorted(
+                    np.array(sorted(dates)), train.max()
+                )
+                self.assertGreater(gap, h)  # labels of training rows end before test
 
     def test_bh_adjustment(self):
         adj = evaluation.benjamini_hochberg([0.01, 0.04, 0.03, 0.20])
@@ -120,8 +119,9 @@ class TestValidation(unittest.TestCase):
 
     def test_bootstrap_ci_contains_mean(self):
         rng = np.random.default_rng(1)
-        p = pd.DataFrame({"Date": np.repeat(pd.bdate_range("2020-01-01", periods=300), 3),
-                          "ok": rng.integers(0, 2, 900)})
+        p = pd.DataFrame(
+            {"Date": np.repeat(pd.bdate_range("2020-01-01", periods=300), 3), "ok": rng.integers(0, 2, 900)}
+        )
         lo, hi = evaluation.block_bootstrap_ci(p, "ok", n_boot=300)
         self.assertLess(lo, p["ok"].mean())
         self.assertGreater(hi, p["ok"].mean())
@@ -139,9 +139,11 @@ class TestDependenceAwareStatistics(unittest.TestCase):
 
     def test_false_positive_rate_is_controlled(self):
         """With NO real difference, it must rarely claim one, although rows are dependent."""
-        hits = sum(evaluation.paired_block_test(self.panel(0, seed), "gain", n_boot=200)["p_value"] < 0.05
-                   for seed in range(60))
-        self.assertLessEqual(hits, 10)     # expect 3-5; a row-wise test would give about 35
+        hits = sum(
+            evaluation.paired_block_test(self.panel(0, seed), "gain", n_boot=200)["p_value"] < 0.05
+            for seed in range(60)
+        )
+        self.assertLessEqual(hits, 10)  # expect 3-5; a row-wise test would give about 35
 
     def test_detects_a_real_difference(self):
         self.assertLess(evaluation.paired_block_test(self.panel(0.5), "gain", n_boot=500)["p_value"], 0.05)
@@ -150,8 +152,10 @@ class TestDependenceAwareStatistics(unittest.TestCase):
 class TestOfflineFallback(unittest.TestCase):
     def test_saved_copy_is_used_and_labelled(self):
         """No internet must not crash the app, and must not be hidden either."""
+
         def broken(ticker, days):
             raise ConnectionError("no internet")
+
         with tempfile.TemporaryDirectory() as d:
             old, config.CLEAN_DIR = config.CLEAN_DIR, Path(d)
             try:
@@ -169,9 +173,15 @@ class TestAnalytics(unittest.TestCase):
     """Risk and backtest figures, checked against answers worked out by hand."""
 
     def test_backtest_costs_by_hand(self):
-        preds = pd.DataFrame({"Date": pd.bdate_range("2020-01-01", periods=3), "ticker": "A",
-                              "fwd_ret": [0.10, -0.05, 0.02],
-                              "pred_model": [1, 0, 1], "pred_persistence": [0, 0, 0]})
+        preds = pd.DataFrame(
+            {
+                "Date": pd.bdate_range("2020-01-01", periods=3),
+                "ticker": "A",
+                "fwd_ret": [0.10, -0.05, 0.02],
+                "pred_model": [1, 0, 1],
+                "pred_persistence": [0, 0, 0],
+            }
+        )
         d = analytics.backtest_daily(preds)
         # bought day 1, sold day 2, bought day 3: three trades at 1% each
         np.testing.assert_allclose(analytics.net_returns(d, "model", 0.01), [0.09, -0.01, 0.01])
@@ -183,12 +193,17 @@ class TestAnalytics(unittest.TestCase):
     def test_higher_cost_never_helps(self):
         rng = np.random.default_rng(1)
         dates = np.repeat(pd.bdate_range("2020-01-01", periods=200), 2)
-        preds = pd.DataFrame({"Date": dates, "ticker": ["A", "B"] * 200,
-                              "fwd_ret": rng.normal(0, .02, 400), "pred_model": rng.integers(0, 2, 400),
-                              "pred_persistence": rng.integers(0, 2, 400)})
+        preds = pd.DataFrame(
+            {
+                "Date": dates,
+                "ticker": ["A", "B"] * 200,
+                "fwd_ret": rng.normal(0, 0.02, 400),
+                "pred_model": rng.integers(0, 2, 400),
+                "pred_persistence": rng.integers(0, 2, 400),
+            }
+        )
         d = analytics.backtest_daily(preds)
-        totals = [analytics.performance(analytics.net_returns(d, "model", c))["total"]
-                  for c in (0, .001, .005)]
+        totals = [analytics.performance(analytics.net_returns(d, "model", c))["total"] for c in (0, 0.001, 0.005)]
         self.assertGreater(totals[0], totals[1])
         self.assertGreater(totals[1], totals[2])
 
@@ -242,8 +257,10 @@ class TestPatterns(unittest.TestCase):
         down = np.linspace(120, 108, 10)
         close = np.concatenate([up, down, np.linspace(108, 120, 10), np.linspace(120, 105, 15)])
         idx = pd.bdate_range("2024-01-01", periods=len(close))
-        df = pd.DataFrame({"Open": close, "High": close * 1.002, "Low": close * 0.998,
-                           "Close": close, "Volume": 1e5}, index=idx)
+        df = pd.DataFrame(
+            {"Open": close, "High": close * 1.002, "Low": close * 0.998, "Close": close, "Volume": 1e5},
+            index=idx,
+        )
         names = [p["name"] for p in patterns.detect_patterns(df, window=60)]
         self.assertIn("Double Top", names)
 
@@ -255,6 +272,7 @@ class TestTuningExperiment(unittest.TestCase):
     def setUpClass(cls):
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
         import tuning_experiment
+
         cls.te = tuning_experiment
 
     def _panel(self, shock=False):
@@ -270,8 +288,10 @@ class TestTuningExperiment(unittest.TestCase):
         a, b = self._panel(), self._panel(shock=True)
         cut = a["Date"].sort_values().unique()[300]
         cols = self.te.MARKET_FEATURES
-        pd.testing.assert_frame_equal(a.loc[a["Date"] < cut, cols].reset_index(drop=True),
-                                      b.loc[b["Date"] < cut, cols].reset_index(drop=True))
+        pd.testing.assert_frame_equal(
+            a.loc[a["Date"] < cut, cols].reset_index(drop=True),
+            b.loc[b["Date"] < cut, cols].reset_index(drop=True),
+        )
 
     def test_tuning_never_sees_final_test_period(self):
         dates = pd.Series(pd.bdate_range("2010-01-01", "2024-12-31"))
@@ -281,8 +301,9 @@ class TestTuningExperiment(unittest.TestCase):
                 self.assertLess(train.max(), val.min())
             for train, test in self.te.final_folds(dates, h):
                 self.assertGreater(pd.Timestamp(test.min()), self.te.DEV_END)
-                gap = np.searchsorted(np.array(sorted(dates)), test.min()) - \
-                    np.searchsorted(np.array(sorted(dates)), train.max())
+                gap = np.searchsorted(np.array(sorted(dates)), test.min()) - np.searchsorted(
+                    np.array(sorted(dates)), train.max()
+                )
                 self.assertGreater(gap, h)
 
 
@@ -295,16 +316,24 @@ class TestPredictionAudit(unittest.TestCase):
         model = [1, 0, 1, 0, 0, 1, 1, 1]
         rule = [1, 1, 0, 1, 1, 0, 1, 1]
         p_up = [0.60, 0.45, 0.52, 0.49, 0.30, 0.51, 0.70, 0.55]
-        return pd.DataFrame({"Date": pd.bdate_range("2019-12-25", periods=8), "ticker": "A.KA",
-                             "sector": "X", "y": y, "pred_model": model, "pred_persistence": rule,
-                             "p_up": p_up})
+        return pd.DataFrame(
+            {
+                "Date": pd.bdate_range("2019-12-25", periods=8),
+                "ticker": "A.KA",
+                "sector": "X",
+                "y": y,
+                "pred_model": model,
+                "pred_persistence": rule,
+                "p_up": p_up,
+            }
+        )
 
     def test_summary_by_hand(self):
         s = audit.summary(audit.prepare(self._preds(), 1))
         self.assertEqual(s["n"], 8)
         self.assertAlmostEqual(s["accuracy"], 5 / 8)
         self.assertAlmostEqual(s["rule_accuracy"], 4 / 8)
-        self.assertEqual(s["up_calls"], 5)            # days 0,2,5,6,7
+        self.assertEqual(s["up_calls"], 5)  # days 0,2,5,6,7
         self.assertAlmostEqual(s["up_right"], 3 / 5)  # 0,2,6
         self.assertAlmostEqual(s["down_right"], 2 / 3)
 
@@ -321,7 +350,7 @@ class TestPredictionAudit(unittest.TestCase):
         a = audit.fair_selective_test(p, split="2020-01-01", coverage=0.5)
         later = p["Date"] >= "2020-01-01"
         q = p.copy()
-        q.loc[later, "confidence"] = 0.49          # change only later days
+        q.loc[later, "confidence"] = 0.49  # change only later days
         b = audit.fair_selective_test(q, split="2020-01-01", coverage=0.5)
         self.assertEqual(a["cutoff"], b["cutoff"])
 

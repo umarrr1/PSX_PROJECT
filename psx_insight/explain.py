@@ -22,8 +22,7 @@ from sklearn.metrics import log_loss
 from . import config
 
 
-def permutation_importance(model, X: pd.DataFrame, y, n_repeats: int = 5,
-                           seed: int = config.RANDOM_SEED) -> pd.Series:
+def permutation_importance(model, X: pd.DataFrame, y, n_repeats: int = 5, seed: int = config.RANDOM_SEED) -> pd.Series:
     """Mean increase in log-loss when each feature is shuffled."""
     rng = np.random.default_rng(seed)
     base = log_loss(y, model.predict_proba(X)[:, 1], labels=[0, 1])
@@ -55,9 +54,13 @@ def importance_consistency(per_stock: pd.DataFrame) -> dict:
     mean pairwise Spearman rank correlation of the importance rankings
     (1 = identical ranking, 0 = unrelated)."""
     from itertools import combinations
+
     from scipy.stats import spearmanr
 
-    rhos = [spearmanr(per_stock[a], per_stock[b]).statistic
-            for a, b in combinations(per_stock.columns, 2)]
-    return {"mean_spearman": float(np.nanmean(rhos)), "min": float(np.nanmin(rhos)),
-            "max": float(np.nanmax(rhos)), "pairs": len(rhos)}
+    rhos = [spearmanr(per_stock[a], per_stock[b]).statistic for a, b in combinations(per_stock.columns, 2)]
+    return {
+        "mean_spearman": float(np.nanmean(rhos)),
+        "min": float(np.nanmin(rhos)),
+        "max": float(np.nanmax(rhos)),
+        "pairs": len(rhos),
+    }

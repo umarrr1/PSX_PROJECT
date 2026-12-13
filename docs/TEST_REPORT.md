@@ -1,10 +1,12 @@
 # Test Report
 
-Version 2.5.0, tested 12 December 2026 on Windows 11, Python 3.11. Automated tests also run on GitHub after every push.
+Version 2.5.2, tested 13 December 2026 on Windows 11, Python 3.11. GitHub Actions also runs the lint check and the tests after every push.
 
 ## 1. Automated tests: 34 of 34 passed (25 unit tests, 9 dashboard tests)
 
 Run: `python -m unittest discover -s tests -v`
+
+Code style: `ruff check .` and `ruff format --check .` both pass with no warnings.
 
 | Area | What is proved |
 | --- | --- |

@@ -17,24 +17,27 @@ import streamlit as st
 # ---------------------------------------------------------------- palette
 BG, SURFACE, SURFACE2, BORDER = "#0B1220", "#131C2E", "#1A2540", "#25324D"
 TEXT, MUTED = "#E2E8F0", "#94A3B8"
-BRAND = "#10B981"            # emerald: the project's accent colour
+BRAND = "#10B981"  # emerald: the project's accent colour
 GREEN, RED, AMBER, BLUE, VIOLET, GREY = "#22C55E", "#EF4444", "#F59E0B", "#3B82F6", "#A78BFA", "#64748B"
 SERIES = [BLUE, AMBER, BRAND, VIOLET, RED, "#22D3EE", "#F472B6", "#EAB308"]
 FONT = "'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif"
 TONES = {"good": GREEN, "bad": RED, "warn": AMBER, "info": BLUE, "neutral": MUTED, "brand": BRAND}
 
 # ---------------------------------------------------------------- charts
-pio.templates["psx"] = go.layout.Template(layout=dict(
-    font=dict(family=FONT, color="#CBD5E1", size=13),
-    title=dict(font=dict(size=15, color=TEXT), x=0, xanchor="left", pad=dict(l=4)),
-    paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-    colorway=SERIES,
-    xaxis=dict(gridcolor="#1E293B", linecolor=BORDER, zerolinecolor=BORDER),
-    yaxis=dict(gridcolor="#1E293B", linecolor=BORDER, zerolinecolor=BORDER),
-    legend=dict(orientation="h", yanchor="top", y=-0.12, x=0, bgcolor="rgba(0,0,0,0)"),
-    hoverlabel=dict(bgcolor=SURFACE2, bordercolor=BORDER, font=dict(family=FONT, color=TEXT)),
-    margin=dict(l=10, r=10, t=56, b=30),
-))
+pio.templates["psx"] = go.layout.Template(
+    layout=dict(
+        font=dict(family=FONT, color="#CBD5E1", size=13),
+        title=dict(font=dict(size=15, color=TEXT), x=0, xanchor="left", pad=dict(l=4)),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        colorway=SERIES,
+        xaxis=dict(gridcolor="#1E293B", linecolor=BORDER, zerolinecolor=BORDER),
+        yaxis=dict(gridcolor="#1E293B", linecolor=BORDER, zerolinecolor=BORDER),
+        legend=dict(orientation="h", yanchor="top", y=-0.12, x=0, bgcolor="rgba(0,0,0,0)"),
+        hoverlabel=dict(bgcolor=SURFACE2, bordercolor=BORDER, font=dict(family=FONT, color=TEXT)),
+        margin=dict(l=10, r=10, t=56, b=30),
+    )
+)
 
 
 def style(fig: go.Figure, height: int, title: str | None = None) -> go.Figure:
@@ -72,7 +75,8 @@ h1, h2, h3, h4 {{ letter-spacing: -.01em; }}
   margin: 14px 0 6px 4px; }}
 
 /* streamlit widgets */
-[data-testid="stMetric"] {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 14px; padding: 14px 16px; }}
+[data-testid="stMetric"] {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 14px;
+  padding: 14px 16px; }}
 .stTabs [data-baseweb="tab-list"] {{ gap: 4px; background: {SURFACE}; border: 1px solid {BORDER};
   border-radius: 12px; padding: 4px; overflow-x: auto; }}
 .stTabs [data-baseweb="tab"] {{ border-radius: 9px; padding: 6px 14px; height: auto; }}
@@ -147,24 +151,31 @@ def esc(x) -> str:
 
 def badge(text: str, tone: str = "neutral") -> str:
     c = TONES.get(tone, tone)
-    return (f"<span class='badge' style='color:{c};border-color:{c}55;background:{c}14'>"
-            f"{esc(text)}</span>")
+    return f"<span class='badge' style='color:{c};border-color:{c}55;background:{c}14'>{esc(text)}</span>"
 
 
 def hero(eyebrow: str, title: str, text: str, badges: list[tuple[str, str]] = ()) -> None:
     b = "".join(badge(t, tone) for t, tone in badges)
-    st.markdown(f"<div class='hero'><div class='eyebrow'>{esc(eyebrow)}</div><h1>{esc(title)}</h1>"
-                f"<p>{text}</p><div style='margin-top:14px'>{b}</div></div>", unsafe_allow_html=True)
+    st.markdown(
+        f"<div class='hero'><div class='eyebrow'>{esc(eyebrow)}</div><h1>{esc(title)}</h1>"
+        f"<p>{text}</p><div style='margin-top:14px'>{b}</div></div>",
+        unsafe_allow_html=True,
+    )
 
 
 def page_header(icon: str, title: str, text: str = "") -> None:
-    st.markdown(f"<div class='page-head'><div class='eyebrow'>{icon}&nbsp; PSX Insight</div>"
-                f"<h2>{esc(title)}</h2><p>{text}</p></div>", unsafe_allow_html=True)
+    st.markdown(
+        f"<div class='page-head'><div class='eyebrow'>{icon}&nbsp; PSX Insight</div>"
+        f"<h2>{esc(title)}</h2><p>{text}</p></div>",
+        unsafe_allow_html=True,
+    )
 
 
 def section(title: str, note: str = "") -> None:
-    st.markdown(f"<div class='section'><h3>{esc(title)}</h3><span class='note'>{esc(note)}</span></div>",
-                unsafe_allow_html=True)
+    st.markdown(
+        f"<div class='section'><h3>{esc(title)}</h3><span class='note'>{esc(note)}</span></div>",
+        unsafe_allow_html=True,
+    )
 
 
 def kpis(items: list[tuple]) -> None:
@@ -173,28 +184,36 @@ def kpis(items: list[tuple]) -> None:
     for it in items:
         label, value, sub = it[:3]
         c = TONES.get(it[3], MUTED) if len(it) > 3 else MUTED
-        cards.append(f"<div class='kpi'><div class='l'>{esc(label)}</div><div class='v'>{esc(value)}</div>"
-                     f"<div class='s' style='color:{c}'>{esc(sub)}</div></div>")
+        cards.append(
+            f"<div class='kpi'><div class='l'>{esc(label)}</div><div class='v'>{esc(value)}</div>"
+            f"<div class='s' style='color:{c}'>{esc(sub)}</div></div>"
+        )
     st.markdown(f"<div class='kpis'>{''.join(cards)}</div>", unsafe_allow_html=True)
 
 
 def callout(text: str, tone: str = "info", icon: str = "ℹ️") -> None:
     c = TONES.get(tone, tone)
-    st.markdown(f"<div class='callout' style='border-color:{c}55;background:{c}12'>{icon}&nbsp; {text}</div>",
-                unsafe_allow_html=True)
+    st.markdown(
+        f"<div class='callout' style='border-color:{c}55;background:{c}12'>{icon}&nbsp; {text}</div>",
+        unsafe_allow_html=True,
+    )
 
 
 def steps(items: list[tuple[str, str]]) -> None:
-    body = "".join(f"<div class='step'><div class='n'>{i}</div><b>{esc(t)}</b><p>{esc(d)}</p></div>"
-                   for i, (t, d) in enumerate(items, 1))
+    body = "".join(
+        f"<div class='step'><div class='n'>{i}</div><b>{esc(t)}</b><p>{esc(d)}</p></div>"
+        for i, (t, d) in enumerate(items, 1)
+    )
     st.markdown(f"<div class='steps'>{body}</div>", unsafe_allow_html=True)
 
 
 def gauge(p: float, color: str) -> str:
     """Horizontal bar for a probability, with a marker at 50%."""
-    return (f"<div class='gauge'><div class='fill' style='width:{p*100:.1f}%;background:{color}'></div>"
-            f"<div class='mid'></div></div><div class='gauge-scale'><span>0% · DOWN</span><span>50%</span>"
-            f"<span>UP · 100%</span></div>")
+    return (
+        f"<div class='gauge'><div class='fill' style='width:{p * 100:.1f}%;background:{color}'></div>"
+        f"<div class='mid'></div></div><div class='gauge-scale'><span>0% · DOWN</span><span>50%</span>"
+        f"<span>UP · 100%</span></div>"
+    )
 
 
 def range_bar(lo: float, hi: float, now: float) -> str:
@@ -203,8 +222,10 @@ def range_bar(lo: float, hi: float, now: float) -> str:
 
 
 def sidebar_brand(sub: str) -> None:
-    st.markdown(f"<div class='brand'><div class='logo'>📈</div><div><b>PSX Insight</b>"
-                f"<span>{esc(sub)}</span></div></div>", unsafe_allow_html=True)
+    st.markdown(
+        f"<div class='brand'><div class='logo'>📈</div><div><b>PSX Insight</b><span>{esc(sub)}</span></div></div>",
+        unsafe_allow_html=True,
+    )
 
 
 def nav_label(text: str) -> None:
@@ -212,7 +233,9 @@ def nav_label(text: str) -> None:
 
 
 def footer(version: str) -> None:
-    st.markdown(f"<div class='footer'><span>PSX Insight · Umar Qasim (Roll No. 100) · Professional Practices "
-                f"(Data Science), IMS Peshawar · Instructor: Sir Arbab Waseem Abbas</span>"
-                f"<span>Model {esc(version)} · Educational use only, not financial advice</span></div>",
-                unsafe_allow_html=True)
+    st.markdown(
+        f"<div class='footer'><span>PSX Insight · Umar Qasim (Roll No. 100) · Professional Practices "
+        f"(Data Science), IMS Peshawar · Instructor: Sir Arbab Waseem Abbas</span>"
+        f"<span>Model {esc(version)} · Educational use only, not financial advice</span></div>",
+        unsafe_allow_html=True,
+    )

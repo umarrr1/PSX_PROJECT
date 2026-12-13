@@ -20,7 +20,7 @@ import pandas as pd
 
 from . import evaluation
 
-BASELINE_FOR = {1: "persistence", 7: "majority"}   # best simple rule per horizon
+BASELINE_FOR = {1: "persistence", 7: "majority"}  # best simple rule per horizon
 
 
 def prepare(preds: pd.DataFrame, horizon: int) -> pd.DataFrame:
@@ -36,18 +36,30 @@ def prepare(preds: pd.DataFrame, horizon: int) -> pd.DataFrame:
 
 def summary(p: pd.DataFrame) -> dict:
     up, down = p[p["pred_model"] == 1], p[p["pred_model"] == 0]
-    return {"n": int(len(p)), "accuracy": float(p["ok_model"].mean()),
-            "rule_accuracy": float(p["ok_rule"].mean()),
-            "up_calls": int(len(up)), "up_right": float(up["ok_model"].mean()) if len(up) else np.nan,
-            "down_calls": int(len(down)),
-            "down_right": float(down["ok_model"].mean()) if len(down) else np.nan,
-            "actual_up_rate": float(p["y"].mean())}
+    return {
+        "n": int(len(p)),
+        "accuracy": float(p["ok_model"].mean()),
+        "rule_accuracy": float(p["ok_rule"].mean()),
+        "up_calls": int(len(up)),
+        "up_right": float(up["ok_model"].mean()) if len(up) else np.nan,
+        "down_calls": int(len(down)),
+        "down_right": float(down["ok_model"].mean()) if len(down) else np.nan,
+        "actual_up_rate": float(p["y"].mean()),
+    }
 
 
 def by_group(p: pd.DataFrame, col: str) -> pd.DataFrame:
     """Accuracy of the model and the simple rule inside each group."""
-    g = p.groupby(col).agg(n=("ok_model", "size"), model=("ok_model", "mean"),
-                           rule=("ok_rule", "mean"), up_rate=("y", "mean")).reset_index()
+    g = (
+        p.groupby(col)
+        .agg(
+            n=("ok_model", "size"),
+            model=("ok_model", "mean"),
+            rule=("ok_rule", "mean"),
+            up_rate=("y", "mean"),
+        )
+        .reset_index()
+    )
     g["gap_points"] = (g["model"] - g["rule"]) * 100
     return g
 
@@ -55,11 +67,19 @@ def by_group(p: pd.DataFrame, col: str) -> pd.DataFrame:
 def confidence_table(p: pd.DataFrame, bins: int = 5) -> pd.DataFrame:
     """Accuracy in equal-sized groups, from least to most confident."""
     q = pd.qcut(p["confidence"].rank(method="first"), bins, labels=False)
-    t = p.groupby(q).agg(n=("ok_model", "size"), conf_min=("confidence", "min"),
-                         conf_max=("confidence", "max"), model=("ok_model", "mean"),
-                         rule=("ok_rule", "mean")).reset_index(names="group")
+    t = (
+        p.groupby(q)
+        .agg(
+            n=("ok_model", "size"),
+            conf_min=("confidence", "min"),
+            conf_max=("confidence", "max"),
+            model=("ok_model", "mean"),
+            rule=("ok_rule", "mean"),
+        )
+        .reset_index(names="group")
+    )
     t["group"] = t["group"] + 1
-    t["label"] = [f"{50 + a*100:.1f}–{50 + b*100:.1f}%" for a, b in zip(t["conf_min"], t["conf_max"])]
+    t["label"] = [f"{50 + a * 100:.1f}–{50 + b * 100:.1f}%" for a, b in zip(t["conf_min"], t["conf_max"])]
     return t
 
 
@@ -80,12 +100,17 @@ def fair_selective_test(p: pd.DataFrame, split: str = "2020-01-01", coverage: fl
     early, late = p[p["Date"] < split], p[p["Date"] >= split]
     cut = float(early["confidence"].quantile(1 - coverage))
     kept = late[late["confidence"] >= cut]
-    out = {"split": split, "target_coverage": coverage, "cutoff": cut,
-           "late_n": int(len(late)), "kept_n": int(len(kept)),
-           "kept_share": float(len(kept) / len(late)) if len(late) else np.nan,
-           "all_days_accuracy": float(late["ok_model"].mean()),
-           "kept_accuracy": float(kept["ok_model"].mean()) if len(kept) else np.nan,
-           "rule_same_days": float(kept["ok_rule"].mean()) if len(kept) else np.nan}
+    out = {
+        "split": split,
+        "target_coverage": coverage,
+        "cutoff": cut,
+        "late_n": int(len(late)),
+        "kept_n": int(len(kept)),
+        "kept_share": float(len(kept) / len(late)) if len(late) else np.nan,
+        "all_days_accuracy": float(late["ok_model"].mean()),
+        "kept_accuracy": float(kept["ok_model"].mean()) if len(kept) else np.nan,
+        "rule_same_days": float(kept["ok_rule"].mean()) if len(kept) else np.nan,
+    }
     if len(kept) > 100:
         g = kept.assign(gain=kept["ok_model"] - kept["ok_rule"])
         out["vs_rule"] = evaluation.paired_block_test(g, "gain")

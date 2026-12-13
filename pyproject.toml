@@ -1,0 +1,28 @@
+[project]
+name = "psx-insight"
+version = "2.5.2"
+description = "Price-direction prediction and analysis for the Pakistan Stock Exchange, tested by walk-forward validation"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Umar Qasim" }]
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["legacy", "notebooks"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, bugbear, import order
+select = ["E", "F", "W", "B", "I"]
+ignore = [
+    "B905",  # zip() without strict=: all zips here pair lists of equal length by construction
+    "E731",  # small named lambdas are used for local statistics helpers
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402"]          # tests add the project root to sys.path before importing
+"scripts/*" = ["E402"]        # same for the command-line scripts
+
+[tool.ruff.format]
+quote-style = "preserve"

@@ -19,8 +19,14 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 from scipy import stats
-from sklearn.metrics import (accuracy_score, balanced_accuracy_score, brier_score_loss,
-                             f1_score, precision_score, recall_score)
+from sklearn.metrics import (
+    accuracy_score,
+    balanced_accuracy_score,
+    brier_score_loss,
+    f1_score,
+    precision_score,
+    recall_score,
+)
 
 from . import config
 from .features import add_indicators, add_target
@@ -38,8 +44,14 @@ def build_panel(frames: dict[str, pd.DataFrame], horizon: int) -> pd.DataFrame:
         d["past_ret_h"] = d["Close"].pct_change(horizon)
         d["ticker"] = ticker
         d["sector"] = config.STOCKS.get(ticker, ("", "Other"))[1]
-        cols = ["ticker", "sector", "Close", "past_ret_h", f"fwd_ret_{horizon}",
-                f"target_{horizon}"] + config.FEATURES
+        cols = [
+            "ticker",
+            "sector",
+            "Close",
+            "past_ret_h",
+            f"fwd_ret_{horizon}",
+            f"target_{horizon}",
+        ] + config.FEATURES
         parts.append(d[cols])
     panel = pd.concat(parts).reset_index().rename(columns={"index": "Date"})
     panel = panel.replace([np.inf, -np.inf], np.nan)
@@ -49,15 +61,18 @@ def build_panel(frames: dict[str, pd.DataFrame], horizon: int) -> pd.DataFrame:
     return panel.sort_values(["Date", "ticker"]).reset_index(drop=True)
 
 
-def walk_forward_folds(dates: pd.Series, horizon: int,
-                       min_train: int = config.MIN_TRAIN_DAYS,
-                       block: int = config.TEST_BLOCK_DAYS):
+def walk_forward_folds(
+    dates: pd.Series,
+    horizon: int,
+    min_train: int = config.MIN_TRAIN_DAYS,
+    block: int = config.TEST_BLOCK_DAYS,
+):
     """Yield (train_dates, test_dates) with a purge gap of `horizon` days."""
     udates = np.array(sorted(pd.unique(dates)))
     start = min_train
     while start < len(udates):
-        test = udates[start:start + block]
-        train = udates[:max(start - horizon, 0)]
+        test = udates[start : start + block]
+        train = udates[: max(start - horizon, 0)]
         yield train, test
         start += block
 
@@ -87,9 +102,11 @@ def run_walk_forward(panel: pd.DataFrame, horizon: int, verbose: bool = True) ->
         res["vol_20"] = te["vol_20"].values
         out.append(res)
         if verbose:
-            print(f"  h={horizon} fold {k + 1}/{len(folds)} "
-                  f"test {pd.Timestamp(test_d[0]).date()}..{pd.Timestamp(test_d[-1]).date()} "
-                  f"acc={accuracy_score(res['y'], res['pred_model']):.3f}")
+            print(
+                f"  h={horizon} fold {k + 1}/{len(folds)} "
+                f"test {pd.Timestamp(test_d[0]).date()}..{pd.Timestamp(test_d[-1]).date()} "
+                f"acc={accuracy_score(res['y'], res['pred_model']):.3f}"
+            )
     return pd.concat(out, ignore_index=True)
 
 
@@ -108,9 +125,14 @@ def metrics(y, pred, proba=None) -> dict:
     return m
 
 
-def block_bootstrap_ci(preds: pd.DataFrame, correct_col: str, n_boot: int = config.N_BOOTSTRAP,
-                       block: int = config.BOOTSTRAP_BLOCK, seed: int = config.RANDOM_SEED,
-                       alpha: float = config.ALPHA) -> tuple[float, float]:
+def block_bootstrap_ci(
+    preds: pd.DataFrame,
+    correct_col: str,
+    n_boot: int = config.N_BOOTSTRAP,
+    block: int = config.BOOTSTRAP_BLOCK,
+    seed: int = config.RANDOM_SEED,
+    alpha: float = config.ALPHA,
+) -> tuple[float, float]:
     """Confidence interval for a mean (e.g. accuracy) using a moving-block
     bootstrap over DATES. Whole dates are resampled in blocks, because
     returns of different stocks on the same day, and of nearby days, are
@@ -133,8 +155,9 @@ def block_bootstrap_ci(preds: pd.DataFrame, correct_col: str, n_boot: int = conf
     return (float(np.quantile(est, alpha / 2)), float(np.quantile(est, 1 - alpha / 2)))
 
 
-def paired_block_test(preds: pd.DataFrame, value_col: str, block: int = 60, n_boot: int = 2000,
-                      seed: int = config.RANDOM_SEED) -> dict:
+def paired_block_test(
+    preds: pd.DataFrame, value_col: str, block: int = 60, n_boot: int = 2000, seed: int = config.RANDOM_SEED
+) -> dict:
     """Is the mean of `value_col` (e.g. model right minus baseline right) zero?
 
     Resamples circular blocks of consecutive DATES, keeping all stocks of a
@@ -153,9 +176,12 @@ def paired_block_test(preds: pd.DataFrame, value_col: str, block: int = 60, n_bo
         idx = ((rng.integers(0, n, k)[:, None] + np.arange(block)) % n).ravel()[:n]
         est[b] = s[idx].sum() / c[idx].sum()
     p = 2 * min((est <= 0).mean(), (est >= 0).mean())
-    return {"diff": float(s.sum() / c.sum()),
-            "ci": [float(np.quantile(est, .025)), float(np.quantile(est, .975))],
-            "p_value": float(min(max(p, 1 / n_boot), 1.0)), "block_days": block}
+    return {
+        "diff": float(s.sum() / c.sum()),
+        "ci": [float(np.quantile(est, 0.025)), float(np.quantile(est, 0.975))],
+        "p_value": float(min(max(p, 1 / n_boot), 1.0)),
+        "block_days": block,
+    }
 
 
 def mcnemar_exact(correct_a: np.ndarray, correct_b: np.ndarray) -> dict:
@@ -224,11 +250,20 @@ def group_table(preds: pd.DataFrame, by: str) -> pd.DataFrame:
         lo, hi = block_bootstrap_ci(g, "ok_model", n_boot=400)
         g = g.assign(gain=g["ok_model"] - g[f"ok_{base}"])
         test = paired_block_test(g, "gain")
-        rows.append({by: key, "n": len(g), "model_acc": g["ok_model"].mean(),
-                     "ci_low": lo, "ci_high": hi, "baseline": base,
-                     "baseline_acc": g[f"ok_{base}"].mean(),
-                     "balanced_acc": balanced_accuracy_score(g["y"], g["pred_model"]),
-                     "up_rate": g["y"].mean(), "p_value": test["p_value"]})
+        rows.append(
+            {
+                by: key,
+                "n": len(g),
+                "model_acc": g["ok_model"].mean(),
+                "ci_low": lo,
+                "ci_high": hi,
+                "baseline": base,
+                "baseline_acc": g[f"ok_{base}"].mean(),
+                "balanced_acc": balanced_accuracy_score(g["y"], g["pred_model"]),
+                "up_rate": g["y"].mean(),
+                "p_value": test["p_value"],
+            }
+        )
     t = pd.DataFrame(rows)
     if by == "year":
         # One year is only about four independent 60-day blocks: too few for a
@@ -254,8 +289,11 @@ def calibration_table(preds: pd.DataFrame, bins: int = 10) -> pd.DataFrame:
     """Predicted probability vs how often UP actually happened."""
     p = preds.copy()
     p["bin"] = pd.cut(p["p_up"], np.linspace(0, 1, bins + 1), include_lowest=True)
-    t = p.groupby("bin", observed=True).agg(n=("y", "size"), mean_pred=("p_up", "mean"),
-                                            observed_up=("y", "mean")).reset_index()
+    t = (
+        p.groupby("bin", observed=True)
+        .agg(n=("y", "size"), mean_pred=("p_up", "mean"), observed_up=("y", "mean"))
+        .reset_index()
+    )
     t["bin"] = t["bin"].astype(str)
     return t
 
@@ -264,14 +302,19 @@ def range_coverage(preds: pd.DataFrame, horizon: int, z: float = 1.0) -> dict:
     """How often did the realised return fall inside the +/- z * sigma * sqrt(h)
     band shown in the dashboard? For z = 1 a well-calibrated band covers ~68%."""
     width = z * preds["vol_20"] * np.sqrt(horizon)
-    inside = (preds["fwd_ret"].abs() <= width)
-    return {"z": z, "nominal": float(stats.norm.cdf(z) - stats.norm.cdf(-z)),
-            "observed": float(inside.mean()), "n": int(len(inside))}
+    inside = preds["fwd_ret"].abs() <= width
+    return {
+        "z": z,
+        "nominal": float(stats.norm.cdf(z) - stats.norm.cdf(-z)),
+        "observed": float(inside.mean()),
+        "n": int(len(inside)),
+    }
 
 
 # ---------------------------------------------------------------- leakage (RQ2)
-def leakage_experiment(panel: pd.DataFrame, wf_preds: pd.DataFrame, horizon: int,
-                       seed: int = config.RANDOM_SEED) -> pd.DataFrame:
+def leakage_experiment(
+    panel: pd.DataFrame, wf_preds: pd.DataFrame, horizon: int, seed: int = config.RANDOM_SEED
+) -> pd.DataFrame:
     """Show how common mistakes inflate accuracy on the SAME data and model.
 
     1. Random split: rows shuffled 80/20, so the model trains on days that
@@ -291,8 +334,10 @@ def leakage_experiment(panel: pd.DataFrame, wf_preds: pd.DataFrame, horizon: int
     grid = np.arange(0.30, 0.71, 0.01)
     tuned = max(accuracy_score(wf_preds["y"], (wf_preds["p_up"] >= t).astype(int)) for t in grid)
     wf_acc = accuracy_score(wf_preds["y"], wf_preds["pred_model"])
-    return pd.DataFrame([
-        {"setup": "Random 80/20 split (leaky)", "accuracy": random_acc},
-        {"setup": "Walk-forward + threshold tuned on test (leaky)", "accuracy": tuned},
-        {"setup": "Walk-forward, fixed threshold (correct)", "accuracy": wf_acc},
-    ])
+    return pd.DataFrame(
+        [
+            {"setup": "Random 80/20 split (leaky)", "accuracy": random_acc},
+            {"setup": "Walk-forward + threshold tuned on test (leaky)", "accuracy": tuned},
+            {"setup": "Walk-forward, fixed threshold (correct)", "accuracy": wf_acc},
+        ]
+    )

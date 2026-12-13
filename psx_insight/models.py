@@ -27,14 +27,23 @@ from . import config
 
 def build_members(seed: int = config.RANDOM_SEED) -> dict:
     return {
-        "lr": make_pipeline(StandardScaler(),
-                            LogisticRegression(C=0.1, class_weight="balanced", max_iter=1000)),
-        "rf": RandomForestClassifier(n_estimators=300, max_depth=6, min_samples_leaf=50,
-                                     class_weight="balanced_subsample", n_jobs=-1,
-                                     random_state=seed),
-        "gb": HistGradientBoostingClassifier(max_depth=3, learning_rate=0.05, max_iter=200,
-                                             l2_regularization=1.0, class_weight="balanced",
-                                             random_state=seed),
+        "lr": make_pipeline(StandardScaler(), LogisticRegression(C=0.1, class_weight="balanced", max_iter=1000)),
+        "rf": RandomForestClassifier(
+            n_estimators=300,
+            max_depth=6,
+            min_samples_leaf=50,
+            class_weight="balanced_subsample",
+            n_jobs=-1,
+            random_state=seed,
+        ),
+        "gb": HistGradientBoostingClassifier(
+            max_depth=3,
+            learning_rate=0.05,
+            max_iter=200,
+            l2_regularization=1.0,
+            class_weight="balanced",
+            random_state=seed,
+        ),
     }
 
 

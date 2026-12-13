@@ -1,7 +1,17 @@
-# Continuous integration: run the automated tests on every push (Lecture: CI/CD, MLOps).
+# Continuous integration: check code style and run the tests on every push.
 name: tests
 on: [push, pull_request]
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install ruff==0.17.7
+      - run: ruff check .
+      - run: ruff format --check .
   test:
     runs-on: ubuntu-latest
     steps:
@@ -9,5 +19,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
       - run: pip install -r requirements.txt
+      # The 9 dashboard tests need the local price files (not in git) and are skipped here.
       - run: python -m unittest discover -s tests -v
