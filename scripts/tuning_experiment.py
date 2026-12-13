@@ -8,7 +8,7 @@ Same settings as the main project: the 12 stocks, next-day and 7-day
 direction, walk-forward testing with a purge gap, never shuffling, fixed 0.5
 threshold, paired block bootstrap for significance.
 
-To keep the final test honest, the data is split in two by time:
+To keep the final test fair, the data is split in two by time:
 
 * Development period (2010-2019): all tuning happens here. Each candidate
   is scored by an inner walk-forward over the validation years 2016-2019

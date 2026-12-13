@@ -1,4 +1,4 @@
-"""Honest evaluation: walk-forward validation, baselines and statistics.
+"""Evaluation: walk-forward validation, baselines and statistics.
 
 Rules followed (pre-registered in the proposal, see docs/DECISION_LOG.md):
 * Time order is never broken. Each fold trains only on the past and tests

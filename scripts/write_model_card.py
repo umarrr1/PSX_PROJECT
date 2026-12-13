@@ -64,7 +64,7 @@ Format follows Mitchell et al., "Model Cards for Model Reporting" (FAT* 2019).
 
 ## Intended use
 
-* **Intended:** teaching and research on how to evaluate market predictions honestly;
+* **Intended:** teaching and research on how to test market predictions properly;
   exploring indicators of 12 PSX stocks.
 * **Not intended:** trading or investment decisions, advice to others, use on stocks
   outside the 12 evaluated, intraday use, automated order execution.

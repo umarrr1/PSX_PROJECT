@@ -1,4 +1,4 @@
-"""PSX Insight: an explainable and honestly evaluated analysis and prediction
+"""PSX Insight: explainable price-direction analysis and prediction
 system for the Pakistan Stock Exchange (PSX).
 
 Educational project for the Professional Practices (Data Science) course.

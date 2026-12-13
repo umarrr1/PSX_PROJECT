@@ -1,7 +1,7 @@
 """Rule-based chart-pattern detection (Double Top/Bottom, Head and Shoulders,
 Triangles, Flags and single-candle patterns).
 
-Honesty note: the success rates attached to each pattern are figures
+Note: the success rates attached to each pattern are figures
 REPORTED IN THE LITERATURE (mostly Bulkowski, 2005, on US stocks). They were
 not measured on PSX data by this project, and the dashboard labels them that
 way. Pattern levels (target, invalidation) are geometric measurements, not
