@@ -17,7 +17,7 @@ direction better than the project's current model?
 
 ## Method
 
-1. **Split by time.** All choices were made on 2010–2019 only. Each setting
+1. **Split by time.** All choices were made on 2010-2019 only. Each setting
    was scored on the validation years 2016, 2017, 2018 and 2019, training on
    all earlier years each time.
 2. **Candidates per horizon.** There were 42 in total:
@@ -37,29 +37,29 @@ direction better than the project's current model?
    The LSTM was retrained once a year to save time.
 
 The planned outside features (KSE-100 index, oil price, USD/PKR) could not be
-used, because Yahoo Finance returned no data on 11–12 December 2026.
+used, because Yahoo Finance returned no data on 11-12 December 2026.
 
-## Results: next trading day (2020–2026)
+## Results: next trading day (2020-2026)
 
 | Model | Accuracy | Against current model | Against simple rule |
 | --- | --- | --- | --- |
 | Tuned Random Forest + market features | **53.2%** | +0.7 points, p = 0.18 | +1.5 points, p = 0.01 |
 | Average of the best LR, RF and Gradient Boosting | 52.9% | +0.4, p = 0.43 | +1.2, p = 0.04 |
-| LSTM + market features | 52.0% | −0.5, p = 0.29 | +0.2, p = 0.79 |
-| Current project model (unchanged) | 52.5% | — | +0.7, p = 0.04 |
-| Repeat the last move (simple rule) | 51.8% | — | — |
+| LSTM + market features | 52.0% | -0.5, p = 0.29 | +0.2, p = 0.79 |
+| Current project model (unchanged) | 52.5% | - | +0.7, p = 0.04 |
+| Repeat the last move (simple rule) | 51.8% | - | - |
 
 * Market-wide features helped every model type during tuning: on average,
-  51.4% without them and 53.7% with them (2016–2019 validation years).
-* The tuned model scored 54.9% during tuning, but 53.2% on new data. Tuning
-  always flatters a model, which is why the final test was kept separate.
+  51.4% without them and 53.7% with them (2016-2019 validation years).
+* The tuned model scored 54.9% during tuning, but 53.2% on new data. I expected
+  this drop, which is why I kept the final test years apart from the tuning.
 * The tuned model was chosen in advance as the main comparison, so its
   p-value counts. Still, one result at p = 0.01 should be confirmed on
   future data before anyone relies on it.
-* Over the full 2013–2026 period, the current model does not beat the simple
-  rule. It does in 2020–2026, which suggests results vary with the period.
+* Over the full 2013-2026 period, the current model does not beat the simple
+  rule. It does in 2020-2026, which suggests results vary with the period.
 
-## Results: 7 trading days (2020–2026)
+## Results: 7 trading days (2020-2026)
 
 | Model | Accuracy |
 | --- | --- |
@@ -71,7 +71,7 @@ used, because Yahoo Finance returned no data on 11–12 December 2026.
 No difference is significant: every p-value is above 0.2. Tuning did not
 help at seven days.
 
-## Would it make money? (next day, 2020–2026)
+## Would it make money? (next day, 2020-2026)
 
 | Cost per trade | Tuned model | Current model | Buy and hold |
 | --- | --- | --- | --- |

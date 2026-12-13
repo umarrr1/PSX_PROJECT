@@ -297,7 +297,7 @@ QUIZ = [
      ["A hacker", "Mismatched units", "A weak battery"], 1, "Lecture 1: one team used pounds, the other newtons."),
     ("Your manager asks you to leave a poor result out of a report. The professional response is to...",
      ["Leave it out", "Report it and explain why it matters", "Change the data"], 1,
-     "Honest communication is a core duty: who could be harmed if they do not know?"),
+     "Leaving it out could mislead whoever relies on the report. Who could be harmed if they don't know?"),
 ]
 GLOSSARY = {
     "Accuracy": "The share of predictions that were right.",
@@ -316,7 +316,7 @@ GLOSSARY = {
 
 
 def page_learn() -> None:
-    ui.page_header("📚", "Learn", "Six questions on honest data science, and a glossary of the terms "
+    ui.page_header("📚", "Learn", "Six questions on doing data science properly, and a glossary of the terms "
                    "used in this app.")
     t1, t2 = st.tabs(["Quiz", "Glossary"])
     with t1:
@@ -467,7 +467,7 @@ def page_track(audit: dict, horizons: dict) -> None:
 
 
 def improvement_table(audit: dict) -> pd.DataFrame:
-    """Ideas tried to improve accuracy, with their honest results (next-day horizon)."""
+    """Ideas tried to improve accuracy, with their tested results (next-day horizon)."""
     rows = []
     fair = audit["json"]["h1"]["fair_selective"][0]
     vr = fair.get("vs_rule", {})

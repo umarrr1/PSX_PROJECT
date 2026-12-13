@@ -1,18 +1,19 @@
 # PSX Insight
 
-**An explainable and honestly evaluated analysis and prediction system for the
-Pakistan Stock Exchange (PSX).** Semester project, Professional Practices (Data Science).
+Semester project for Professional Practices (Data Science), IMS Peshawar, December 2026.
+Umar Qasim (Roll No. 100). Instructor: Sir Arbab Waseem Abbas.
 
-**Author:** Umar Qasim (Roll No. 100) · **Instructor:** Sir Arbab Waseem Abbas ·
-Institute of Management Sciences (IMS), Peshawar · December 2026
+PSX Insight predicts whether a Pakistan Stock Exchange share will close higher after
+1 trading day and after 7 trading days, for 12 KSE-100 stocks. Each prediction in the
+app is shown with how accurate the model was in testing and how a simple rule did on
+the same days.
 
-PSX Insight predicts whether a stock's closing price will be higher after **1** and
-**7 trading days**. Every prediction is shown next to its tested accuracy, a 95%
-confidence interval and a simple baseline. The project's main contribution is the
-evaluation: 12 stocks, walk-forward validation, baselines, statistical tests, and a
-measurement of how common mistakes inflate results.
+Most of the work went into the testing. My first version reported 56% on one stock,
+and I wanted to know if that was real. It wasn't, really: on 12 stocks, tested only on
+days the model had never seen, it gets about 52%, which is what "repeat yesterday's
+move" also gets.
 
-> Educational project. **Not financial advice.** Do not use it to trade.
+> This is a student project, not financial advice. Please don't trade with it.
 
 ## Quick start
 
@@ -20,7 +21,7 @@ measurement of how common mistakes inflate results.
 conda activate psx                        # Python 3.11 environment
 pip install -r requirements.txt           # pinned versions
 python scripts/run_pipeline.py            # download, clean, evaluate, train (~10-20 min)
-python -m unittest discover -s tests -v   # 20 automated checks
+python -m unittest discover -s tests -v   # 34 tests (9 of them need the local data)
 streamlit run app.py                      # open http://localhost:8501
 ```
 
@@ -36,17 +37,23 @@ On Windows, double-click `Start_PSX_Insight.bat` instead of the last command.
 | 7 trading days | 49.8% | 51.6% (most common direction) | -1.8 points (-4.6 to +1.0) | 0.20 |
 
 Neither model reliably beats a one-line rule. The next-day model does beat a coin flip
-(+1.8 points, p < 0.001), but so does the rule. A random train/test split would have
-inflated accuracy by 1.7 and 3.3 points. In a backtest, trading costs erase the model's gain.
+(+1.8 points, p < 0.001), but so does the rule. If I had split the data randomly
+instead of by date, accuracy would have looked 1.7 and 3.3 points higher. In the
+backtest, the gain is gone once you pay trading costs.
+
+The full check of every past prediction is in `docs/PREDICTION_AUDIT.md`.
 
 ## Features
 
-* **Stock analysis:** probability, tested accuracy, reasons, charts, PDF and CSV download
-* **Market overview:** all 12 stocks on one screen
-* **Compare and risk:** growth, volatility, largest fall, value at risk, correlation
-* **Backtest:** would it have made money, at any trading cost?
-* **Can you beat it?** Guess real price moves against the model
-* **Learn:** quiz and glossary
+| Page | What you can do there |
+| --- | --- |
+| Stock analysis | See the forecast for one stock, why the model leans that way, and how its past predictions for that stock turned out. Download a PDF or CSV. |
+| Market overview | All 12 stocks on one screen |
+| Compare and risk | Growth, volatility, largest fall, value at risk and correlation for 2 to 6 stocks |
+| Track record | How often every tested prediction was right, by stock, year and confidence |
+| Backtest | Would following the model have made money? Move the trading-cost slider and see. |
+| Can you beat it? | Guess real past price moves and compare your score with the model's |
+| Learn | A short quiz and a glossary |
 
 ## What is where
 
@@ -55,7 +62,7 @@ inflated accuracy by 1.7 and 3.3 points. In a backtest, trading costs erase the 
 | `psx_insight/` | The package: `data` (collection, cleaning), `features`, `models`, `evaluation`, `explain`, `patterns`, `monitoring`, `config` |
 | `scripts/run_pipeline.py` | One command that reproduces every number and figure in the report |
 | `app.py` | Streamlit dashboard (display only; it does not train) |
-| `tests/` | Unit tests for look-ahead, leakage, cleaning, statistics and the audit log |
+| `tests/` | Unit tests (look-ahead, leakage, cleaning, statistics, audit log) and tests that run the dashboard |
 | `artifacts/` | Trained models (`model_h1`, `model_h7`) and their metadata |
 | `reports/` | Evaluation tables (CSV), `summary.json`, `cleaning_log.csv`, `figures/` |
 | `docs/` | Model card, data protocol, decision log, ethics checklist, risk register, monitoring plan, requirements, design, test report, user guide, viva guide, course mapping |

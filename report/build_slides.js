@@ -66,14 +66,14 @@ function img(s, file, x, y, w) {
 // 1. Title -----------------------------------------------------------------
 let s = slide("DARK", "Introduction");
 s.addText("PSX Insight", { placeholder: "title" });
-s.addText([{ text: "An explainable and honestly evaluated system for predicting price direction on the Pakistan Stock Exchange", options: { breakLine: true } },
+s.addText([{ text: "Predicting and explaining price direction on the Pakistan Stock Exchange", options: { breakLine: true } },
            { text: "Umar Qasim · Roll No. 100 · Professional Practices (Data Science) · Sir Arbab Waseem Abbas · December 2026", options: { fontSize: 14 } }],
           { placeholder: "body" });
-s.addNotes("Assalam-o-Alaikum. My project is PSX Insight. It predicts whether a Pakistan Stock Exchange share will go up after one day and after seven days. But the real topic is professional practice: how to build and judge a prediction system honestly. In the next ten minutes I will show the problem, my method, the results, and how each step of the course's professional-practice process is built into the project.");
+s.addNotes("Assalam-o-Alaikum. My project is PSX Insight. It predicts whether a Pakistan Stock Exchange share will go up after one day and after seven days. When I started, my first version said 56 percent accuracy and I was quite happy with it. Most of this project turned out to be finding out whether that number was real. I will go through the problem, what I did, what I found, and where the course's professional practices came in.");
 
 // 2. Problem ---------------------------------------------------------------
 s = slide("CONTENT", "Introduction");
-s.addText("Most stock-prediction claims don't survive honest testing", { placeholder: "title" });
+s.addText("Most stock-prediction claims don't survive a proper test", { placeholder: "title" });
 const probs = [["One stock only", "A lucky result looks general"], ["Random train/test split", "The model sees the future (leakage)"],
                ["No simple baseline", "Nobody knows if the model adds anything"], ["Threshold tuned on test data", "Accuracy is inflated"],
                ["Black-box model", "No one can explain a prediction"], ["Promise of profit", "Real investors can lose money"]];
@@ -84,9 +84,9 @@ probs.forEach(([a, b], i) => {
   T(s, a, { x: x + 1.0, y: y + 0.3, w: 2.6, h: 0.6, bold: true, fontSize: 18, color: C.text2, valign: "middle" });
   T(s, b, { x: x + 1.0, y: y + 0.95, w: 2.6, h: 0.8, fontSize: 15 });
 });
-T(s, "Research problem: how can PSX price direction be predicted in a way that is correctly evaluated, explainable and honestly communicated?",
+T(s, "Research question: can PSX price direction be predicted better than a simple rule, when tested properly, and can each prediction be explained?",
   { x: 0.6, y: 6.1, w: 12.1, h: 0.6, italic: true, fontSize: 16, color: C.accent1 });
-s.addNotes("These six weaknesses appear again and again in stock-prediction work, including published studies and, as I found, my own first version. Each one makes a model look better than it is. Because people may trade real money on a forecast, overstating accuracy is not only a technical error. It is a failure of professional practice. So my research problem is how to predict PSX direction in a way that is correctly evaluated, explainable and honestly communicated.");
+s.addNotes("These six weaknesses appear again and again in stock-prediction work, including published studies and, as I found, my own first version. Each one makes a model look better than it is. People may trade real money on a forecast, so an inflated accuracy figure can cost someone. My research question was whether PSX direction can be predicted better than a simple rule once the test is done properly, and whether I can explain each prediction.");
 
 // 3. Questions and data ----------------------------------------------------
 s = slide("CONTENT", "Method");
@@ -192,7 +192,7 @@ T(s, `${sgn(gap(7).diff)} points`, { x: 8.6, y: 1.75, w: 3.9, h: 0.9, fontSize: 
 T(s, "of false accuracy at 7 days from a random split (average of five splits, same rows; next day: " + sgn(gap(1).diff) + ")", { x: 8.6, y: 2.75, w: 3.9, h: 1.2, fontSize: 14 });
 T(s, "A model no better than a coin flip now looks like it works. Nothing about the model changed, only how it was tested.",
   { x: 8.4, y: 4.4, w: 4.3, h: 1.6, fontSize: 16, italic: true, color: C.text2 });
-s.addNotes(`Here I made the common mistakes on purpose, to measure the damage. Same model, same data, only the test changes. With a random split, the seven-day model appears to score ${pct(leak(7)[0].accuracy)}. Tested honestly, it is ${pct(leak(7)[2].accuracy)}, a coin flip. The random split cheats because neighbouring seven-day labels share six of their days, so the model has nearly seen the answer. This is the most important lesson of the project: how you test matters more than which algorithm you choose.`);
+s.addNotes(`Here I made the common mistakes on purpose, to measure the damage. Same model, same data, only the test changes. With a random split, the seven-day model appears to score ${pct(leak(7)[0].accuracy)}. Tested correctly, it is ${pct(leak(7)[2].accuracy)}, a coin flip. The random split cheats because neighbouring seven-day labels share six of their days, so the model has nearly seen the answer. This is the most important lesson of the project: how you test matters more than which algorithm you choose.`);
 
 // 8. RQ3/RQ4 -----------------------------------------------------------------
 s = slide("CONTENT", "Results");
@@ -206,7 +206,7 @@ const pts = [
 ];
 T(s, pts.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < pts.length - 1 } })),
   { x: 7.3, y: 1.6, w: 5.4, h: 4.6, fontSize: 16, paraSpaceAfter: 10 });
-s.addNotes("Here I looked inside the average. Each bar is one stock: right of zero means my model beat the simple rule. Only Meezan Bank for one day passes the test, and that is one success in twenty-four checks, so I would confirm it on new data before believing it. Sector differences could be luck. The important features agree only weakly between stocks. An honest analyst does not pick the one green bar and advertise it.");
+s.addNotes("Here I looked inside the average. Each bar is one stock: right of zero means my model beat the simple rule. Only Meezan Bank for one day passes the test, and that is one success in twenty-four checks, so I would confirm it on new data before believing it. Sector differences could be luck. The important features agree only weakly between stocks. I could have put only the green bar on a slide, but that would be cherry-picking.");
 
 // Backtest -------------------------------------------------------------------
 s = slide("CONTENT", "Results");
@@ -264,25 +264,25 @@ s.addNotes("This slide links the course to my project. The first four are the ar
 
 // 10. Dashboard ----------------------------------------------------------------
 s = slide("CONTENT", "Professional practice");
-s.addText("The dashboard: honest by design", { placeholder: "title" });
+s.addText("The dashboard shows the track record next to every forecast", { placeholder: "title" });
 if (fs.existsSync(SHOT)) img(s, SHOT, 0.6, 1.35, 7.4);
 else { card(s, 0.6, 1.35, 7.4, 4.6); T(s, "[Screenshot of the dashboard]", { x: 0.6, y: 3.4, w: 7.4, h: 0.5, align: "center" }); }
 const dash = ["Home page with the headline results", "Stock analysis with reasons and a PDF report", "Market overview of all 12 stocks", "Comparison of risk and correlation",
               "Backtest with a trading-cost slider", "A game: can you beat the market?", "Track record of every prediction", "Results, tuning experiment and ethics", "Works offline, and says so"];
 T(s, dash.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < dash.length - 1 } })),
   { x: 8.4, y: 1.5, w: 4.3, h: 4.8, fontSize: 16, paraSpaceAfter: 10 });
-s.addNotes("[SWITCH TO THE APP: about 90 seconds] This is the dashboard. The home page shows my headline results first. I choose a stock and the forecast appears. It shows a probability, never an instruction to buy or sell. Under each prediction is its own track record, and this orange badge: not shown to beat a simple rule, so the card stays grey. The software admits its own limits. The Why tab shows which indicators pushed the prediction up or down. Next, the Backtest page: I drag the cost slider, and the profit disappears. [Optional: ask the class to guess one round of the game.] [RETURN TO SLIDES]");
+s.addNotes("[SWITCH TO THE APP: about 90 seconds] This is the dashboard. The home page shows my headline results first. I choose a stock and the forecast appears. It shows a probability, never an instruction to buy or sell. Under each prediction is its own track record, and this orange badge: not shown to beat a simple rule, so the card stays grey. The Why tab shows which indicators pushed the prediction up or down. Next, the Backtest page: I drag the cost slider, and the profit disappears. [Optional: ask the class to guess one round of the game.] [RETURN TO SLIDES]");
 
 // 11. Conclusion ----------------------------------------------------------------
 s = slide("DARK", "Conclusion");
 s.addText("The evaluation decides whether a prediction can be trusted", { placeholder: "title" });
 s.addText([
   { text: `Result: ${pct(WF(1).accuracy)} for one day, ${pct(WF(7).accuracy)} for seven days. No reliable gain over a one-line rule`, options: { bullet: true, breakLine: true } },
-  { text: "Lesson: testing honestly mattered more than the choice of algorithm", options: { bullet: true, breakLine: true } },
+  { text: "Lesson: changing the test moved accuracy more than changing the model", options: { bullet: true, breakLine: true } },
   { text: "Limits: one free data source, only surviving companies, an assumed trading cost", options: { bullet: true, breakLine: true } },
   { text: "Next: news and economic data, delisted companies, one quarter of live monitoring", options: { bullet: true } },
 ], { placeholder: "body", fontSize: 18 });
-s.addNotes("To conclude. My model reached 52 percent for one day and 50 percent for seven days, with no reliable gain over a one-line rule. The lesson is that honest testing mattered more than the algorithm. My limits are one free data source, only companies that still exist, and a trading cost that I assumed. The lecture says trust is built on honest communication. I would rather show you a true 52 percent than a false 56. Thank you, and I am happy to take questions.");
+s.addNotes("To conclude. My model reached 52 percent for one day and 50 percent for seven days, with no reliable gain over a one-line rule. What surprised me most is that changing the test moved the accuracy more than changing the model ever did. My limits are one free data source, only companies that still exist, and a trading cost that I assumed. I know 52 percent is not an exciting number, but it is the one that held up when I tested it properly. Thank you, and I am happy to take questions.");
 
 // Backup slides for questions ---------------------------------------------------
 s = slide("CONTENT", "Backup");

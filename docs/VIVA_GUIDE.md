@@ -4,7 +4,7 @@ Read section 1 until you can say it without looking. Say answers in your own wor
 
 ## 1. The project in 30 seconds
 
-> My project predicts whether a Pakistani share will go up after one day or seven days. I tested it honestly on 12 stocks and over 39,000 predictions. It got 52% for one day and 50% for seven days. A one-line rule does just as well. So my finding is that past prices alone do not reliably beat a simple rule, and that careless testing can make a useless model look good. The whole project follows the course's professional practices.
+> My project predicts whether a Pakistani share will go up after one day or after seven days. I tested it on 12 stocks, over 39,000 predictions, always on days the model had never seen. It got 52% for one day and 50% for seven. A one-line rule, just repeating yesterday's move, does about as well. So past prices alone don't really beat a simple rule, and I also showed that testing it the wrong way would have made it look a lot better than it is.
 
 ## 2. Numbers to remember
 
@@ -32,7 +32,7 @@ Read section 1 until you can say it without looking. Say answers in your own wor
 4. **Why** tab: "Green bars push towards up, red towards down."
 5. **Backtest** page: drag the cost slider. "When trading costs money, the gain disappears."
 6. **Track record** page: "Every prediction, checked. More confident predictions are right more often, but not enough to beat the simple rule for sure."
-7. **Can you beat it?** page: let the class guess one round. This wakes everyone up.
+7. **Can you beat it?** page: let the class guess one round.
 8. If asked about the course or the tuning: **Results and method** page, then its tabs.
 
 If the app fails, do not debug in front of the class. Use the dashboard slide and continue.
@@ -40,7 +40,7 @@ If the app fails, do not debug in front of the class. Use the dashboard slide an
 ## 4. Questions about the result
 
 **Your accuracy is only 52%. Is the project a failure?**
-No. My question was whether prices can be predicted, tested honestly. The answer is "not reliably", and that agrees with the efficient market hypothesis. Hiding it would break the course's rule on honest communication.
+I don't think so. My question was whether prices can be predicted when you test properly, and the answer I got is "not reliably". That matches the efficient market hypothesis. If I had hidden that and shown a bigger number, that would have been the real failure.
 
 **Your old version said 56%. Why did it drop?**
 That was one stock and only 206 test rows, so the true value could be anywhere from about 49% to 63%. The threshold was also chosen on the test rows. And it predicted five days ahead, so the two numbers are not directly comparable. The new figure rests on 39,174 predictions.
@@ -49,7 +49,7 @@ That was one stock and only 206 test rows, so the true value could be anywhere f
 No. Its train and test split was by date, which is correct. In this project I added leakage on purpose, as an experiment, to measure the damage.
 
 **If a simple rule is as good, why use machine learning at all?**
-You cannot know that until you test it. As a result, I would not recommend deploying this model for trading. Recommending the simpler tool is also what Lecture 1 advises.
+I didn't know that until I tested it. Now that I have, I wouldn't use this model for trading. If the simple rule does the same job, the simple rule is the better choice.
 
 **Other studies report 80%. Are you saying they are wrong?**
 I cannot say that. Their data and testing differ from mine. I say only that claims that high should be checked carefully, because I measured how testing mistakes inflate accuracy.
@@ -160,7 +160,7 @@ Computer-Aided Software Engineering: tools that support the software process. I 
 **Did you use AI?**
 Yes, and the report says so in the Acknowledgment. I used Claude to help restructure the code, run the evaluation and draft the report. I am responsible for it and can explain it.
 
-*(Be completely honest on that one. The marks are in understanding the work, so make sure you can explain every slide.)*
+*(Answer this one truthfully. The marks are for understanding the work, so make sure you can explain every slide yourself.)*
 
 ## 7. Questions about limits
 

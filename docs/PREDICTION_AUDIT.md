@@ -17,19 +17,22 @@ are the walk-forward predictions from 2013 to 2026, for 12 stocks.
 | When it said DOWN | right 53.7% of 19,562 | right 48.3% of 20,820 |
 | Days the price actually rose | 48.1% | 51.6% |
 
-Next-day DOWN calls are right more often mainly because prices fell slightly
-more often than they rose. This is the base rate, not skill, so every figure is
-compared with a simple rule.
+At first the DOWN calls (53.7% right) looked like a good sign. Then I checked how
+often prices actually rose: 48.1% of days. So any model that says DOWN a lot will
+look a bit better on DOWN calls. That is why I compare every figure here with a
+simple rule.
 
 ## 2. Where is it more or less accurate?
 
-* **By stock (next day).** Results range from 50.2% (FFC) to 54.4% (MEBL).
-  Only MEBL and SYS are ahead of their simple rule. Earlier tests found MEBL is
-  the only stock whose gain survives a correction for testing 12 stocks.
-* **By year.** Results range from 48.4% (2014) to 54.1% (2024). No period stays
-  ahead of the simple rule for long.
-* **By market volatility.** Results are about the same on calm, normal and
-  volatile days (51.8%, 52.3%, 51.4%).
+For the next day, the best stock was MEBL (54.4%) and the worst was FFC (50.2%).
+Only MEBL and SYS did better than their simple rule, and in the earlier per-stock
+tests MEBL was the only one still significant after correcting for testing 12 stocks.
+
+By year, accuracy went from 48.4% (2014) to 54.1% (2024). Some years were good,
+but none of the good spells lasted.
+
+I expected the model to do worse in volatile markets. It didn't make much
+difference: 51.8% on calm days, 52.3% on normal days and 51.4% on volatile days.
 
 ## 3. Is it right more often when it is more confident?
 
@@ -54,10 +57,10 @@ Choosing a cut-off on the same data it is tested on would flatter the result.
 So:
 
 1. The cut-off that keeps the most confident half of predictions was chosen
-   using **2013–2019 only**.
-2. It was then applied unchanged to **2020–2026**.
+   using **2013-2019 only**.
+2. It was then applied unchanged to **2020-2026**.
 
-| Next day, 2020–2026 | Result |
+| Next day, 2020-2026 | Result |
 | --- | --- |
 | Every day | 52.6% |
 | Only confident days (57.7% of days) | **53.3%** |
@@ -66,10 +69,11 @@ So:
 
 The same test at 20% coverage, and both versions at 7 days, showed no gain.
 
-**Conclusion:** answering only when confident is the most promising way found
-to improve accuracy, but it is **not proven**. It is about one point, and it does
-not survive the correction for multiple tests. It would need to be confirmed on
-new data before anyone relies on it.
+So answering only when confident was the most promising idea I found, but I
+can't claim it works. The gain is about one point, and after correcting for the
+four tests it could be luck. I would want to see it hold up on new data first.
+For now the app just tells the user how confident the model is and how often it
+was right at that level.
 
 ## 5. Everything tried to improve accuracy
 
@@ -81,6 +85,7 @@ new data before anyone relies on it.
 | Predict 7 days ahead instead | 49.8% vs 51.6% for the rule | Worse |
 | Shuffle days before splitting | 53.4% vs 51.8% tested correctly | A fake gain, avoided |
 
-The next steps that could help were not possible in this project: outside data
-(KSE-100, oil, USD/PKR; the source returned nothing), news sentiment, and one
-quarter of live predictions checked against real prices.
+Things I couldn't try in this project but would try next: outside data such as
+the KSE-100 index, oil prices and USD/PKR (the data source returned nothing for
+these when I tried), news sentiment, and a few months of live predictions checked
+against real prices.

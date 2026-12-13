@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.1 (2026-12-13): plainer writing
+
+* Rewrote the report, slides, speaker notes, viva guide, README, audit write-up and app text in plainer language: fewer stock phrases ("honest", "not X but Y"), concrete details instead of slogans, no bold-label bullet lists in the README.
+* README test count corrected (34, not 20) and the Track record page added to its feature table.
+* No change to code behaviour, models or results.
+
 ## 2.5.0 (2026-12-12): prediction audit and track record
 
 ### Added

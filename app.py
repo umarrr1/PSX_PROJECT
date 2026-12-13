@@ -6,7 +6,7 @@ What this app does
 * Downloads recent PSX prices, computes the same features used in training,
   and shows the ensemble's probability that the price will be higher after
   1 and 7 trading days.
-* Shows every prediction NEXT TO its honest track record: walk-forward
+* Shows every prediction NEXT TO its tested track record: walk-forward
   accuracy with a 95% confidence interval and the best simple baseline.
 * Explains each prediction (which indicators pushed it UP or DOWN).
 * Logs every prediction for later checking, and monitors data drift.
@@ -159,7 +159,7 @@ def stock_record(h: int, ticker: str) -> dict | None:
 
 
 def horizon_card(h: int, pred: dict, meta: dict, price: float, vol20: float, ticker: str = "") -> None:
-    """One card: direction, probability, 68% range and the honest track record."""
+    """One forecast card: direction, probability, 68% range and the tested track record."""
     wf = meta["walk_forward"]
     up = pred["direction"] == "UP"
     ok = beats_baseline(meta)
@@ -464,7 +464,7 @@ def tab_track(ticker: str, arts: dict, days: int) -> None:
 def tab_evaluation(arts: dict) -> None:
     ui.callout("These results come from <b>walk-forward validation</b>: the model was retrained every "
                "quarter using only past data and tested on the following quarter, across "
-               f"{len(next(iter(arts.values()))['meta']['stocks'])} stocks. It is the honest estimate "
+               f"{len(next(iter(arts.values()))['meta']['stocks'])} stocks. It is our best estimate "
                "of how the model would have done in real time.", "info", "🧪")
     for h, a in arts.items():
         wf = a["meta"]["walk_forward"]
@@ -609,8 +609,8 @@ def page_home(arts: dict) -> None:
     rows = sum(a["meta"]["walk_forward"]["test_rows"] for a in arts.values())
     ui.hero("Professional Practices · Data Science semester project",
             "Can machine learning predict the Pakistan Stock Exchange?",
-            "An honest test on 12 PSX companies from 2010 to 2026. Every forecast is shown next to its "
-            "tested accuracy and a simple rule it must beat, with the reasons behind it.",
+            "Forecasts for 12 PSX companies, tested on 2010 to 2026 data. Each one comes with how accurate "
+            "the model was in testing, how a simple rule did, and why the model leans that way.",
             [("12 stocks · 5 sectors", "brand"), (f"{rows:,} tested predictions", "info"),
              ("Walk-forward testing", "info"), ("Explainable", "info"), ("Not financial advice", "warn")])
 
@@ -642,7 +642,7 @@ def page_home(arts: dict) -> None:
     ui.steps([("Collect and clean", "Daily prices from Yahoo Finance, 7 written cleaning rules, "
                                     "share-split errors repaired."),
               ("Build features", "17 scale-free indicators: returns, RSI, MACD, Bollinger, volume."),
-              ("Test honestly", "Train on the past, test on the next quarter, never shuffle. Compare "
+              ("Test on the future", "Train on the past, test on the next quarter, never shuffle. Compare "
                                 "with simple rules."),
               ("Explain and monitor", "Show why each forecast leans UP or DOWN, log it, and check it later.")])
 
@@ -777,7 +777,7 @@ def main() -> None:
         st.session_state["nav"] = PAGES[SLUGS.get(st.query_params.get("page", "home"), 0)]
 
     with st.sidebar:
-        ui.sidebar_brand("Pakistan Stock Exchange · honest forecasts")
+        ui.sidebar_brand("Pakistan Stock Exchange forecasts")
         ui.nav_label("Menu")
         page = st.radio("Menu", PAGES, key="nav", label_visibility="collapsed")
 

@@ -12,7 +12,7 @@ Each line points to evidence that can be inspected.
 | 3. Exploration | Avoid confirmation bias | Null hypotheses tested (RQ1-RQ4); all results reported, including failures | Final report, `reports/` |
 | 4. Modelling | Appropriate, explainable, properly evaluated, not overfitted | Simple models; walk-forward with purge; fixed threshold; leakage experiment | `psx_insight/evaluation.py`, `reports/leakage_h*.csv` |
 | 5. Deployment | Monitoring, accountability | Versioned models; audit log of every prediction; outcome checking; PSI drift table | `logs/prediction_log.csv`, `docs/MONITORING_PLAN.md` |
-| 6. Storytelling | Honest communication | Every prediction shown next to its tested accuracy, confidence interval and baseline; limitations stated; "not financial advice" on every screen | `app.py`, `docs/MODEL_CARD.md` |
+| 6. Storytelling | Truthful communication | Every prediction shown next to its tested accuracy, confidence interval and baseline; limitations stated; "not financial advice" on every screen | `app.py`, `docs/MODEL_CARD.md` |
 
 ## Professional responsibility (Sommerville; Lecture 1)
 
