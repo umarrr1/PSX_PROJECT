@@ -66,21 +66,23 @@ Every prediction is also written to `logs/prediction_log.csv`, and checked later
 * If there is time, let the class guess one round of **Can you beat it?**
 * If the app fails, don't fix it in front of the class. Go back to the slides and talk over slide 12.
 
-## 3a. Short version: 7 slides, about 5 minutes (use this one)
+## 3a. Short version: 9 slides, about 6 minutes (use this one)
 
-File: `report/PSX_Insight_Presentation_Short.pptx`. Slides 8 and 9 are backups, only if asked. If the teacher gives you even less time, skip the live demo and talk over slide 6 for 20 seconds.
+File: `report/PSX_Insight_Presentation_Short.pptx`. It follows the same order as the full deck, with each pair of slides merged. Slides 10 and 11 are backups, only if asked. If the teacher gives you even less time, skip the live demo and talk over slide 8 for 20 seconds.
 
 | Slide | Say this (in your own words) | Time |
 | --- | --- | --- |
-| 1 Title | Salaam, I'm Umar Qasim. PSX Insight predicts whether a PSX share closes higher after one day and after seven days. My first version said 56%. The real question became: can we trust that number? | 0:20 |
-| 2 The question | The 56% had four problems: one stock and only 206 days, threshold picked on the test data, no simple rule to compare, and a units mistake like the Mars Climate Orbiter. So I rebuilt it: 12 stocks, 2010-2026, over 39,000 predictions on days the model never saw. | 0:40 |
-| 3 How I tested it | Walk-forward: train on earlier days, test on the next 3 months, move forward, repeat, like real life. Always compare with a simple rule like "repeat yesterday's move". Three simple models vote, so every prediction can be explained. | 0:40 |
-| 4 Results | 51.8% for the next day, the simple rule 52.3%, no real difference. 7 days: a coin flip. A random split would have added 3.3 fake points. After trading costs: 10% a year vs 23% for just holding. When most confident, it's right 53.4%. Lesson: how you test matters more than the model. | 1:00 |
-| 5 Professional practice | Public data only, provider's terms respected. Written cleaning rules, 15 split errors fixed. Questions fixed before testing. The dilemma: I removed the BUY/SELL arrows because people could lose money. Every forecast shows its real track record. Everything versioned, logged and tested. | 0:50 |
-| 6 Live demo | Switch to the app: OGDC, "chance of a rise, never buy/sell", the grey card and orange badge, the Why tab, then the Backtest cost slider. Back to slides. | 1:00 |
-| 7 What I learned | 52% is no better than a one-line rule. Testing wrongly would have made it look much better. Showing the real number is the professional choice. Thank you, questions? | 0:20 |
+| 1 Title | Salaam, I am Umar Qasim. My project is PSX Insight. It predicts if a PSX share will go up after one day and after seven days. My first version said 56%. In this project I checked if that number was real. | 0:20 |
+| 2 The problem and my questions | Many projects make these mistakes: one stock, future days mixed into training, no simple rule, only showing profit. So I asked four questions and fixed them before testing. 12 stocks, 5 sectors, 2010 to 2026. | 0:40 |
+| 3 How I built and tested it | Five steps: collect public prices, clean with 7 written rules, 3 simple models vote, test only on unseen days, show the real accuracy. Walk-forward: train on the past, test on the next 3 months, move forward. Always compare with "repeat yesterday's move". | 0:45 |
+| 4 Results: accuracy | Next day 51.8%, simple rule 52.3%. Seven days 49.8%, like a coin flip. So no better than a simple rule. Testing the wrong way gives about 3 fake points. How you test matters more than the model. | 0:50 |
+| 5 Results: stocks and money | Only one stock, MEBL, beat the rule: 1 of 24, could be luck. No sector was easier. After trading costs: 10% a year vs 23% for just holding. | 0:40 |
+| 6 I checked my first version | Four problems: 1 stock and 206 days, threshold from test data, two forecasts worse than a rule, a units mistake like the Mars Climate Orbiter. All fixed and written in my decision log. | 0:35 |
+| 7 Professional practices | Competence, privacy and law, intellectual property, software process with 34 tests. The ethical dilemma: I removed the BUY/SELL arrows because people could lose money. Every forecast shows its real accuracy. | 0:45 |
+| 8 Live demo | Switch to the app: OGDC, "chance of a rise, never buy or sell", the grey card, the Why tab, then the Backtest cost slider. Back to slides. | 1:00 |
+| 9 Conclusion | 52% is not better than a simple rule. Testing wrongly makes a model look better. Showing the real number is the professional choice. Thank you, any questions? | 0:20 |
 
-Total: about 4 minutes 50 seconds. The same words are in the speaker notes under each slide.
+Total: about 6 minutes. The same words, in simple sentences, are in the speaker notes under each slide.
 
 ## 3b. Full version (10 minutes, only if you get the time)
 

@@ -1,4 +1,5 @@
-// Build the SHORT presentation (7 slides, about 5 minutes) for a solo talk with little time.
+// Build the SHORT presentation (9 slides, about 6 minutes) for a solo talk with little time.
+// Same order as the full deck, with each pair of slides merged and simpler wording.
 //   node report/build_slides_short.js
 // Same numbers and style as build_slides.js (the full 10-minute deck).
 const fs = require("fs");
@@ -68,148 +69,196 @@ function bigStat(s, x, y, w, h, value, label, color = C.accent1) {
 let s = slide("DARK", "Talk");
 s.addText("PSX Insight", { placeholder: "title" });
 s.addText([
-  { text: "Can past prices predict whether a PSX share goes up tomorrow, and can we trust the answer?", options: { breakLine: true } },
+  { text: "Predicting if a Pakistan Stock Exchange share will go up, and checking if we can trust it", options: { breakLine: true } },
   { text: " ", options: { breakLine: true, fontSize: 10 } },
   { text: "Umar Qasim · Roll No. 100 · Professional Practices (Data Science) · Sir Arbab Waseem Abbas · IMS Peshawar", options: { fontSize: 14 } },
 ], { placeholder: "body" });
-s.addNotes("[About 20 seconds] Assalam-o-Alaikum. I'm Umar Qasim, and my project is PSX Insight. It predicts whether a Pakistan Stock Exchange share will close higher after one day and after seven days. My first version said 56 percent accuracy, and the real question of this project became: can we trust that number?");
+s.addNotes("[20 sec] Assalam-o-Alaikum. I am Umar Qasim. My project is PSX Insight. It predicts if a PSX share will go up after one day and after seven days. My first version said 56 percent. In this project I checked if that number was real.");
 
-// 2. Problem and data ------------------------------------------------------------
+// 2. Problem and questions ------------------------------------------------------
 s = slide("CONTENT", "Talk");
-s.addText("The question: is the accuracy real?", { placeholder: "title" });
-card(s, 0.6, 1.45, 6.3, 4.9);
-T(s, "My first version", { x: 0.9, y: 1.65, w: 5.8, h: 0.4, bold: true, fontSize: 18, color: C.accent3 });
-T(s, "56.3%", { x: 0.9, y: 2.05, w: 5.8, h: 0.9, bold: true, fontSize: 44, fontFace: "Cambria", color: C.accent3 });
-T(s, [
-  { text: "Tested on 1 stock and only 206 days", options: { bullet: true, breakLine: true } },
-  { text: "Decision threshold picked using the test data", options: { bullet: true, breakLine: true } },
-  { text: "No simple rule to compare against", options: { bullet: true, breakLine: true } },
-  { text: "A units mistake (% multiplied by 100 twice)", options: { bullet: true } },
-], { x: 0.9, y: 3.1, w: 5.8, h: 2.2, fontSize: 16, paraSpaceAfter: 8 });
-T(s, "These are the same mistakes many stock-prediction studies make.", { x: 0.9, y: 5.45, w: 5.8, h: 0.7, fontSize: 14, italic: true, color: C.accent4 });
-const stats = [["12", "KSE-100 stocks in 5 sectors"], ["2010–2026", "daily prices, Yahoo Finance"],
-               [WF(1).test_rows.toLocaleString("en-US"), "predictions tested on unseen days"], ["17", "inputs from past prices (RSI, MACD, returns...)"]];
-stats.forEach(([n, l], i) => {
-  const x = 7.3 + (i % 2) * 2.75, y = 1.45 + Math.floor(i / 2) * 2.5;
-  card(s, x, y, 2.55, 2.35);
-  T(s, n, { x, y: y + 0.3, w: 2.55, h: 0.9, align: "center", bold: true, fontSize: n.length > 6 ? 28 : 40, color: C.accent1, fontFace: "Cambria", valign: "middle" });
-  T(s, l, { x: x + 0.15, y: y + 1.3, w: 2.25, h: 0.9, align: "center", fontSize: 14 });
+s.addText("The problem and my questions", { placeholder: "title" });
+card(s, 0.6, 1.45, 5.9, 4.3);
+T(s, "Common mistakes in stock prediction", { x: 0.85, y: 1.6, w: 5.5, h: 0.45, bold: true, fontSize: 18, color: C.accent3 });
+["Testing on only one stock", "Mixing future days into training", "No simple rule to compare with", "Showing profit, not risk"].forEach((t, i) => {
+  circleNum(s, 0.85, 2.25 + i * 0.85, i + 1, C.accent3);
+  T(s, t, { x: 1.6, y: 2.25 + i * 0.85, w: 4.7, h: 0.55, fontSize: 17, valign: "middle" });
 });
-s.addNotes("[About 40 seconds] When I checked my first version, the 56 percent had four problems. It was tested on one stock and only 206 days, so the real value could be anywhere from 49 to 63 percent. The threshold was picked using the test data. There was no simple rule to compare against. And there was a units mistake, like the Mars Climate Orbiter from Lecture 1. So I rebuilt it: 12 stocks in 5 sectors, 2010 to 2026, and over 39,000 predictions, all made on days the model had never seen.");
+card(s, 6.8, 1.45, 5.9, 4.3);
+T(s, "My four questions", { x: 7.05, y: 1.6, w: 5.5, h: 0.45, bold: true, fontSize: 18, color: C.accent1 });
+["Can the model beat a simple rule?", "How much do testing mistakes add?", "Which inputs matter?", "Is any stock or sector easier?"].forEach((t, i) => {
+  circleNum(s, 7.05, 2.25 + i * 0.85, i + 1);
+  T(s, t, { x: 7.8, y: 2.25 + i * 0.85, w: 4.7, h: 0.55, fontSize: 17, valign: "middle" });
+});
+const facts = ["12 stocks, 5 sectors", "Daily prices 2010–2026", `${WF(1).test_rows.toLocaleString("en-US")} test predictions`, "17 inputs from past prices"];
+facts.forEach((t, i) => {
+  card(s, 0.6 + i * 3.05, 6.0, 2.85, 0.75, C.accent1);
+  T(s, t, { x: 0.6 + i * 3.05, y: 6.0, w: 2.85, h: 0.75, fontSize: 15, bold: true, color: C.background1, align: "center", valign: "middle" });
+});
+s.addNotes("[40 sec] Many stock prediction projects make these mistakes. They test on one stock, they mix future days into training, they have no simple rule to compare with, and they only show profit. My first version had some of these too. So I asked four questions, and I fixed them before testing. I used 12 stocks from 5 sectors, with daily prices from 2010 to 2026.");
 
-// 3. Method --------------------------------------------------------------------
+// 3. Method ----------------------------------------------------------------------
 s = slide("CONTENT", "Talk");
-s.addText("How I tested it: never let the model see the future", { placeholder: "title" });
-for (let k = 0; k < 4; k++) {
-  const y = 1.6 + k * 0.8, trainW = 4.0 + k * 1.6;
-  s.addShape(pres.shapes.RECTANGLE, { x: 0.9, y, w: trainW, h: 0.55, fill: { color: C.accent1 }, line: { color: C.accent1 } });
-  s.addShape(pres.shapes.RECTANGLE, { x: 1.25 + trainW, y, w: 1.5, h: 0.55, fill: { color: C.accent2 }, line: { color: C.accent2 } });
-  T(s, k === 0 ? "Train on the past" : "", { x: 1.0, y, w: 3, h: 0.55, color: C.background1, valign: "middle", fontSize: 14, bold: true });
-  T(s, "Test", { x: 1.25 + trainW, y, w: 1.5, h: 0.55, align: "center", valign: "middle", fontSize: 14, bold: true });
+s.addText("How I built and tested it", { placeholder: "title" });
+const steps = [["Collect", "Public prices only, no personal data"], ["Clean", "7 written rules, every change logged"],
+               ["Model", "3 simple models vote together"], ["Test", "Only on days the model never saw"], ["Show", "Every forecast with its real accuracy"]];
+steps.forEach(([a, b], i) => {
+  const x = 0.6 + i * 2.45;
+  card(s, x, 1.45, 2.25, 1.75);
+  T(s, a, { x: x + 0.1, y: 1.55, w: 2.05, h: 0.5, bold: true, fontSize: 19, color: C.accent1, align: "center" });
+  T(s, b, { x: x + 0.1, y: 2.1, w: 2.05, h: 1.0, fontSize: 14, align: "center" });
+  if (i < 4) T(s, "→", { x: x + 2.24, y: 2.0, w: 0.25, h: 0.5, fontSize: 18, color: C.accent4 });
+});
+T(s, "Walk-forward testing", { x: 0.6, y: 3.55, w: 6, h: 0.45, bold: true, fontSize: 18, color: C.text2 });
+for (let k = 0; k < 3; k++) {
+  const y = 4.1 + k * 0.7, trainW = 3.0 + k * 1.5;
+  s.addShape(pres.shapes.RECTANGLE, { x: 0.6, y, w: trainW, h: 0.5, fill: { color: C.accent1 }, line: { color: C.accent1 } });
+  s.addShape(pres.shapes.RECTANGLE, { x: 0.75 + trainW, y, w: 1.3, h: 0.5, fill: { color: C.accent2 }, line: { color: C.accent2 } });
+  T(s, k === 0 ? "Train (past)" : "", { x: 0.7, y, w: 2.5, h: 0.5, color: C.background1, valign: "middle", fontSize: 13, bold: true });
+  T(s, "Test", { x: 0.75 + trainW, y, w: 1.3, h: 0.5, align: "center", valign: "middle", fontSize: 13, bold: true });
 }
-T(s, "time →", { x: 10.8, y: 4.85, w: 1.5, h: 0.4, fontSize: 13, color: C.accent4 });
-const how = [["Walk forward", "Train on earlier days, test on the next 3 months, repeat. Like using it in real life."],
-             ["Compare with a simple rule", "e.g. \"repeat yesterday's move\". If the model can't beat it, it adds nothing."],
-             ["Explain every prediction", "3 simple models vote together; the app shows which inputs pushed it up or down."]];
-how.forEach(([a, b], i) => {
-  card(s, 0.6 + i * 4.1, 5.35, 3.85, 1.45);
-  T(s, a, { x: 0.8 + i * 4.1, y: 5.45, w: 3.5, h: 0.4, bold: true, fontSize: 16, color: C.text2 });
-  T(s, b, { x: 0.8 + i * 4.1, y: 5.85, w: 3.5, h: 0.9, fontSize: 13 });
-});
-s.addNotes("[About 40 seconds] The most important choice is how to test. I use walk-forward testing: the model trains only on earlier days, is tested on the next three months, then moves forward and repeats, just like using it in real life. Every result is compared with a simple rule, like repeating yesterday's move, because if a model can't beat that, it adds nothing. The model is three simple models voting together, so every prediction can be explained.");
+T(s, "time →", { x: 6.4, y: 6.2, w: 1.2, h: 0.35, fontSize: 12, color: C.accent4 });
+card(s, 8.3, 3.55, 4.4, 3.0);
+T(s, [
+  { text: "Train on the past, test on the next 3 months, then move forward", options: { bullet: true, breakLine: true } },
+  { text: "Like using it in real life", options: { bullet: true, breakLine: true } },
+  { text: "Always compare with a simple rule: \"repeat yesterday's move\"", options: { bullet: true } },
+], { x: 8.55, y: 3.75, w: 4.0, h: 2.7, fontSize: 16, paraSpaceAfter: 8 });
+s.addNotes("[45 sec] These are my five steps. I used only public prices. I cleaned them with seven written rules and logged every change. Three simple models vote together. The most important part is testing. I train only on the past and test on the next three months, then move forward. This is like using it in real life. I always compare with a simple rule: repeat yesterday's move.");
 
-// 4. Results ------------------------------------------------------------------
+// 4. Results: accuracy -------------------------------------------------------------
 s = slide("CONTENT", "Talk");
-s.addText("Results: about as good as a one-line rule", { placeholder: "title" });
+s.addText("Results: no better than a simple rule", { placeholder: "title" });
 const gap7 = ROB[7].random_split.same_rows_gap.diff;
-bigStat(s, 0.6, 1.45, 3.9, 2.45, pct(WF(1).accuracy), `right for the next day. The simple rule: ${pct(WF(1).baseline_accuracy)} (p = ${WF(1).paired_vs_baseline.p_value.toFixed(2)}, no real difference)`);
-bigStat(s, 4.7, 1.45, 3.9, 2.45, pct(WF(7).accuracy), `right for 7 days, a coin flip. The simple rule: ${pct(WF(7).baseline_accuracy)}`);
-bigStat(s, 8.8, 1.45, 3.9, 2.45, `${sgn(gap7)} pts`, `fake accuracy at 7 days if I had split the data randomly instead of by date (next day: ${sgn(ROB[1].random_split.same_rows_gap.diff)})`, C.accent3);
-bigStat(s, 0.6, 4.1, 3.9, 2.45, `${yr("0.0015", "model")}% / yr`, `following the model after 0.15% trading costs. Just holding the shares: ${yr("0.0015", "buy_hold")}% / yr`, C.accent3);
-bigStat(s, 4.7, 4.1, 3.9, 2.45, "53.4%", "right when the model was most confident (top fifth). Least confident: 50.4%");
-card(s, 8.8, 4.1, 3.9, 2.45, C.accent1);
-T(s, "Past prices hold only a tiny signal, as market-efficiency theory predicts (Fama, 1970). How you test matters more than which model you use.",
-  { x: 9.05, y: 4.3, w: 3.4, h: 2.1, fontSize: 15, bold: true, color: C.background1, valign: "middle" });
-s.addNotes(`[About 60 seconds] Here are the results. For the next day the model was right ${pct(WF(1).accuracy)} of the time; simply repeating yesterday's move got ${pct(WF(1).baseline_accuracy)}, and the difference is not significant. For seven days it's ${pct(WF(7).accuracy)}, a coin flip. If I had split the data randomly, like many studies do, I would have reported about ${(gap7 * 100).toFixed(0)} points more, which is fake accuracy. After trading costs, following the model earns ${yr("0.0015", "model")} percent a year against ${yr("0.0015", "buy_hold")} for just holding. One useful finding: when the model is more confident, it is right more often, 53.4 percent, and the app now shows that. So my main lesson: how you test matters more than which model you choose.`);
+bigStat(s, 0.6, 1.45, 3.6, 2.4, pct(WF(1).accuracy), `right for the next day. Simple rule: ${pct(WF(1).baseline_accuracy)}`);
+bigStat(s, 0.6, 4.05, 3.6, 2.4, pct(WF(7).accuracy), `right for 7 days, like a coin flip. Simple rule: ${pct(WF(7).baseline_accuracy)}`);
+const leak = h => csv(`leakage_h${h}.csv`);
+const labels = ["Random split (wrong)", "Tuned on test (wrong)", "Walk-forward (correct)"];
+s.addChart(pres.charts.BAR, [
+  { name: "Next day", labels, values: leak(1).map(r => +(r.accuracy * 100).toFixed(1)) },
+  { name: "7 days", labels, values: leak(7).map(r => +(r.accuracy * 100).toFixed(1)) },
+], { x: 4.5, y: 1.4, w: 5.3, h: 5.1, barDir: "bar", barGrouping: "clustered", chartColors: [HEX.accent1, HEX.accent2],
+     showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0\"%\"", dataLabelFontSize: 12, dataLabelFontFace: "+mn-lt",
+     catAxisLabelFontSize: 12, catAxisLabelFontFace: "+mn-lt", catAxisLabelColor: HEX.dk1, valAxisHidden: true,
+     valAxisMinVal: 45, valGridLine: { style: "none" }, catGridLine: { style: "none" },
+     showLegend: true, legendPos: "b", legendFontSize: 12, legendFontFace: "+mn-lt",
+     showTitle: true, title: "Same model, only the test changes", titleFontSize: 14, titleFontFace: "+mn-lt", titleColor: HEX.dk1 });
+card(s, 10.1, 1.45, 2.6, 5.0, C.accent1);
+T(s, `${sgn(gap7)}`, { x: 10.25, y: 1.7, w: 2.3, h: 0.9, fontSize: 40, bold: true, fontFace: "Cambria", color: C.background1, align: "center" });
+T(s, "fake points at 7 days from testing the wrong way", { x: 10.3, y: 2.7, w: 2.2, h: 1.3, fontSize: 15, color: C.background1, align: "center" });
+T(s, "How you test matters more than the model", { x: 10.3, y: 4.4, w: 2.2, h: 1.8, fontSize: 16, bold: true, color: C.background1, align: "center" });
+s.addNotes(`[50 sec] For the next day, my model was right ${pct(WF(1).accuracy)} of the time. The simple rule got ${pct(WF(1).baseline_accuracy)}. For seven days it was ${pct(WF(7).accuracy)}, like a coin flip. So the model is not better than a simple rule. On the right, I made the common mistakes on purpose. Same model, same data. Testing the wrong way gives about ${(gap7 * 100).toFixed(0)} fake points. So how you test matters more than the model.`);
 
-// 5. Professional practice --------------------------------------------------------
+// 5. Results: stocks and money ----------------------------------------------------------
 s = slide("CONTENT", "Talk");
-s.addText("Professional practice at every step", { placeholder: "title" });
-const pp6 = [
-  ["Legal and privacy", "Public prices only, no personal data. Yahoo's terms respected: raw data not republished. No bypassed limits (PECA 2016)."],
-  ["Data integrity", "7 written cleaning rules, every change counted. Found and fixed 15 share-split errors (fake +396% jumps)."],
-  ["No confirmation bias", "Research questions fixed before testing. Bad results reported, not hidden."],
-  ["Ethical dilemma", "My first app showed BUY/SELL arrows. No evidence they worked, and people could lose money, so I removed them."],
-  ["Truthful communication", "Every forecast shows its tested accuracy and the simple rule. Grey card when it hasn't beaten the rule."],
-  ["Accountability", "Versioned models, every prediction logged and checked later, 34 automated tests, decision log, user guide."],
-];
+s.addText("Results: stocks, sectors and money", { placeholder: "title" });
+const sr = [["1 of 24", "Only one stock (MEBL, next day) beat the simple rule. Could be luck."],
+            ["Sectors", "No sector was clearly easier to predict."],
+            ["Inputs", "Most useful: price vs its 20-day average, volume, yesterday's return."]];
+sr.forEach(([a, b], i) => {
+  card(s, 0.6, 1.45 + i * 1.7, 6.0, 1.5);
+  T(s, a, { x: 0.85, y: 1.45 + i * 1.7, w: 1.9, h: 1.5, fontSize: 24, bold: true, fontFace: "Cambria", color: C.accent1, valign: "middle" });
+  T(s, b, { x: 2.8, y: 1.45 + i * 1.7, w: 3.6, h: 1.5, fontSize: 16, valign: "middle" });
+});
+card(s, 7.0, 1.45, 5.7, 4.9);
+T(s, "Would it make money?", { x: 7.3, y: 1.65, w: 5.2, h: 0.45, bold: true, fontSize: 19, color: C.text2 });
+T(s, `${yr("0.0015", "model")}%`, { x: 7.3, y: 2.25, w: 2.5, h: 0.9, fontSize: 44, bold: true, fontFace: "Cambria", color: C.accent3 });
+T(s, "a year following the model", { x: 7.3, y: 3.15, w: 2.5, h: 0.7, fontSize: 15 });
+T(s, `${yr("0.0015", "buy_hold")}%`, { x: 9.9, y: 2.25, w: 2.6, h: 0.9, fontSize: 44, bold: true, fontFace: "Cambria", color: C.accent1 });
+T(s, "a year just holding the shares", { x: 9.9, y: 3.15, w: 2.6, h: 0.7, fontSize: 15 });
+T(s, `The model trades about ${BT.model_trades_per_year.toFixed(0)} times a year per stock. At 0.15% per trade, the costs eat the gain.`,
+  { x: 7.3, y: 4.3, w: 5.2, h: 1.6, fontSize: 16, italic: true, color: C.text2 });
+s.addNotes(`[40 sec] I also looked inside the results. Only one stock, Meezan Bank, beat the simple rule, and that is one out of 24 checks, so it could be luck. No sector was easier. Then I asked: would it make money? The model trades about ${BT.model_trades_per_year.toFixed(0)} times a year in each stock. After trading costs it makes ${yr("0.0015", "model")} percent a year, but just holding the shares makes ${yr("0.0015", "buy_hold")} percent.`);
+
+// 6. Checking my first version --------------------------------------------------------
+s = slide("CONTENT", "Talk");
+s.addText("I checked my first version and fixed it", { placeholder: "title" });
+const fixes = [["Tested on 1 stock, 206 days", "Now 12 stocks, 39,000+ tests"],
+               ["Threshold picked using test data", "Fixed at 0.5 before testing"],
+               ["Two forecasts worse than a simple rule", "90-day removed, 7-day rebuilt"],
+               ["Units mistake: % multiplied by 100 twice", "One consistent format"]];
+T(s, "Problem in version 1", { x: 1.45, y: 1.35, w: 5, h: 0.4, bold: true, fontSize: 15, color: C.accent3 });
+T(s, "What I did", { x: 7.65, y: 1.35, w: 5, h: 0.4, bold: true, fontSize: 15, color: C.accent1 });
+fixes.forEach(([a, b], i) => {
+  const y = 1.85 + i * 1.08;
+  card(s, 0.6, y, 12.1, 0.9);
+  circleNum(s, 0.8, y + 0.17, i + 1, C.accent3);
+  T(s, a, { x: 1.45, y, w: 5.6, h: 0.9, fontSize: 17, valign: "middle" });
+  T(s, "→  " + b, { x: 7.4, y, w: 5.2, h: 0.9, fontSize: 17, bold: true, color: C.accent1, valign: "middle" });
+});
+T(s, "The units mistake is like the Mars Climate Orbiter from Lecture 1, at a small scale.", { x: 0.6, y: 6.25, w: 12.1, h: 0.5, fontSize: 15, italic: true, color: C.accent4 });
+s.addNotes("[35 sec] Before the final tests, I checked my own first version. It was tested on one stock and only 206 days. The threshold was picked using the test data. Two forecasts were worse than a simple rule. And there was a units mistake, like the Mars Climate Orbiter from Lecture 1. I fixed all four and wrote them in my decision log.");
+
+// 7. Professional practices -------------------------------------------------------------
+s = slide("CONTENT", "Talk");
+s.addText("Professional practices from the course", { placeholder: "title" });
+const pp6 = [["Competence", "I only used methods I can explain"],
+             ["Privacy and law", "Public prices only, no personal data, provider's terms respected"],
+             ["Intellectual property", "Sources cited, MIT licence, data not republished"],
+             ["Software process", "Requirements, design, 34 automated tests, user guide"],
+             ["Ethical dilemma", "Removed BUY/SELL arrows: no evidence, people could lose money"],
+             ["Truth and liability", "Every forecast shows its real accuracy and limits"]];
 pp6.forEach(([a, b], i) => {
   const x = 0.6 + (i % 2) * 6.15, y = 1.45 + Math.floor(i / 2) * 1.8;
   card(s, x, y, 5.95, 1.6);
   circleNum(s, x + 0.2, y + 0.5, i + 1);
-  T(s, a, { x: x + 0.95, y: y + 0.15, w: 4.8, h: 0.4, bold: true, fontSize: 17, color: C.text2 });
-  T(s, b, { x: x + 0.95, y: y + 0.55, w: 4.8, h: 0.95, fontSize: 14 });
+  T(s, a, { x: x + 0.95, y: y + 0.2, w: 4.8, h: 0.45, bold: true, fontSize: 18, color: C.text2 });
+  T(s, b, { x: x + 0.95, y: y + 0.7, w: 4.8, h: 0.8, fontSize: 15 });
 });
-s.addNotes("[About 50 seconds] Professional practice is built into each step. Only public data, no personal data, and I respected the data provider's terms. Seven written cleaning rules, and I found and fixed fifteen share-split errors. My research questions were fixed before testing, so I couldn't bend them to fit the results. The ethical dilemma: my first app had BUY and SELL arrows. They looked impressive, but I had no evidence they worked and someone could lose money, so I removed them. Every forecast shows its real track record, and everything is versioned, logged and tested.");
+s.addNotes("[45 sec] Here is how the course is used in my project. Competence: I only used methods I can explain. Privacy and law: only public prices, no personal data. Intellectual property: I cited my sources and did not republish the data. Software process: requirements, design, 34 tests and a user guide. The ethical dilemma: my first app had BUY and SELL arrows. They looked good, but I had no evidence, and people could lose money. So I removed them. And every forecast shows its real accuracy.");
 
-// 6. Demo -------------------------------------------------------------------------
+// 8. Demo ---------------------------------------------------------------------------------
 s = slide("CONTENT", "Talk");
-s.addText("Live demo: the PSX Insight dashboard", { placeholder: "title" });
+s.addText("Live demo: the dashboard", { placeholder: "title" });
 img(s, SHOT, 0.6, 1.4, 7.6);
-const demo = [["Stock analysis", "Chance of a rise, never buy/sell. Its tested accuracy and the simple rule, side by side."],
-              ["Why tab", "Which inputs pushed the forecast up or down."],
-              ["Backtest", "Drag the trading-cost slider: the profit disappears."]];
+const demo = [["Stock analysis", "Chance of a rise, never buy or sell. Shows its real accuracy."],
+              ["Why tab", "Which inputs pushed it up or down."],
+              ["Backtest", "Move the cost slider: the profit goes away."]];
 demo.forEach(([a, b], i) => {
   const y = 1.5 + i * 1.65;
   circleNum(s, 8.6, y, i + 1, C.accent2);
-  T(s, a, { x: 9.35, y, w: 3.4, h: 0.4, bold: true, fontSize: 17, color: C.text2 });
-  T(s, b, { x: 9.35, y: y + 0.45, w: 3.4, h: 1.0, fontSize: 14 });
+  T(s, a, { x: 9.35, y, w: 3.4, h: 0.4, bold: true, fontSize: 18, color: C.text2 });
+  T(s, b, { x: 9.35, y: y + 0.45, w: 3.4, h: 1.0, fontSize: 15 });
 });
-T(s, "9 pages in total, including a market overview, risk comparison, the track record of every prediction, and a game.",
-  { x: 8.6, y: 6.05, w: 4.1, h: 0.8, fontSize: 13, italic: true, color: C.accent4 });
-s.addNotes("[About 60 seconds, SWITCH TO THE APP] This is the dashboard. I choose a stock, OGDC. It gives a chance of a rise, never an instruction to buy or sell. Next to it is how accurate it was in testing, and the simple rule. The card is grey with an orange badge, because it hasn't beaten the rule, and it tells the user that. The Why tab shows which inputs pushed it. On the Backtest page I drag the cost slider, and the profit disappears. [If the app fails, just talk over this screenshot.] [RETURN TO SLIDES]");
+s.addNotes("[60 sec, SWITCH TO THE APP] This is my dashboard. I choose OGDC. It shows the chance of a rise, never buy or sell. Next to it is its real accuracy and the simple rule. The card is grey because it has not beaten the rule. The Why tab shows which inputs pushed it. On the Backtest page I move the cost slider, and the profit goes away. [If the app fails, just talk over this picture.] [BACK TO SLIDES]");
 
-// 7. Conclusion ----------------------------------------------------------------------
+// 9. Conclusion ------------------------------------------------------------------------------
 s = slide("DARK", "Talk");
-s.addText("What I learned", { placeholder: "title" });
+s.addText("Conclusion", { placeholder: "title" });
 s.addText([
-  { text: `The model is right ${pct(WF(1).accuracy)} for one day: no better than a one-line rule`, options: { bullet: true, breakLine: true } },
-  { text: "Testing the wrong way would have made it look much better than it is", options: { bullet: true, breakLine: true } },
-  { text: "Showing the real number is the professional choice, because people could trade on it", options: { bullet: true, breakLine: true } },
-  { text: "Next: news and economic data, and a few months of live predictions", options: { bullet: true, breakLine: true } },
+  { text: `My model is right ${pct(WF(1).accuracy)} for one day: not better than a simple rule`, options: { bullet: true, breakLine: true } },
+  { text: "Testing the wrong way makes a model look much better than it is", options: { bullet: true, breakLine: true } },
+  { text: "Showing the real number is the professional choice", options: { bullet: true, breakLine: true } },
+  { text: "Next: add news and economic data", options: { bullet: true, breakLine: true } },
   { text: " ", options: { breakLine: true, fontSize: 10 } },
   { text: "Thank you. Questions?", options: { bold: true, fontSize: 26, color: "FFFFFF" } },
 ], { placeholder: "body", fontSize: 20, paraSpaceAfter: 6 });
-s.addNotes("[About 20 seconds] To finish: my model is right about 52 percent for one day, no better than a one-line rule. Testing the wrong way would have made it look much better. I know 52 percent isn't exciting, but it's the number that held up, and since people could trade on it, showing the real number is the professional choice. Thank you, I'm happy to take questions.");
+s.addNotes("[20 sec] To finish. My model is right about 52 percent, not better than a simple rule. Testing the wrong way makes a model look much better than it is. 52 percent is not exciting, but it is the real number, and showing the real number is the professional choice. Thank you. Any questions?");
 
-// Backups (only if asked) ---------------------------------------------------------------
+// Backups (only if asked) -------------------------------------------------------------------
 s = slide("CONTENT", "Backup");
 s.addText("Backup: why did 56% become 52%?", { placeholder: "title" });
 s.addTable([["", "First version", "Final version"], ["Stocks", "1 (OGDC)", "12, in 5 sectors"], ["Test predictions", "206", WF(1).test_rows.toLocaleString("en-US")],
-  ["Accuracy", "56.3%", pct(WF(1).accuracy)], ["95% interval", "about 49.5% to 63.1%", `${pp(WF(1).acc_ci[0])}% to ${pp(WF(1).acc_ci[1])}%`],
-  ["Decision threshold", "Chosen on the test rows", "Fixed at 0.5"], ["Predicts", "5 days ahead", "1 and 7 days ahead"]].map((r, i) => r.map((c, j) => ({ text: c,
+  ["Accuracy", "56.3%", pct(WF(1).accuracy)], ["95% range", "about 49.5% to 63.1%", `${pp(WF(1).acc_ci[0])}% to ${pp(WF(1).acc_ci[1])}%`],
+  ["Threshold", "Chosen on the test data", "Fixed at 0.5"], ["Predicts", "5 days ahead", "1 and 7 days ahead"]].map((r, i) => r.map((c, j) => ({ text: c,
     options: { bold: i === 0 || j === 0, color: i === 0 ? C.background1 : C.text1, fill: { color: i === 0 ? C.accent1 : i % 2 ? C.background2 : C.background1 } } }))),
   { x: 0.6, y: 1.5, w: 12.1, colW: [3.3, 4.4, 4.4], rowH: 0.55, fontSize: 16, valign: "middle", border: { type: "none" } });
-T(s, "The old interval is so wide that it includes 52%, and even 50%. The old figure was never stronger evidence.",
+T(s, "The old range is so wide it includes 52%, and even 50%. So 56% was never stronger proof.",
   { x: 0.6, y: 5.8, w: 12.1, h: 0.8, fontSize: 16, italic: true, color: C.text2 });
-s.addNotes("Use only if asked. The old 56 percent was a small test on one stock, with the threshold picked on the test rows, so it was never stronger evidence.");
+s.addNotes("Only if asked. The old 56 percent came from a small test on one stock, with the threshold picked on the test data. Its range was 49 to 63 percent, so it was never stronger proof.");
 
 s = slide("CONTENT", "Backup");
-s.addText("Backup: the leakage experiment", { placeholder: "title" });
-const leak = h => csv(`leakage_h${h}.csv`);
-const labels = ["Random 80/20 split", "Threshold tuned on test", "Walk-forward (correct)"];
-s.addChart(pres.charts.BAR, [
-  { name: "Next day", labels, values: leak(1).map(r => +(r.accuracy * 100).toFixed(1)) },
-  { name: "7 days", labels, values: leak(7).map(r => +(r.accuracy * 100).toFixed(1)) },
-], { x: 0.6, y: 1.4, w: 7.4, h: 5.3, barDir: "bar", barGrouping: "clustered", chartColors: [HEX.accent1, HEX.accent2],
-     showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0\"%\"", dataLabelFontSize: 12, dataLabelFontFace: "+mn-lt",
-     catAxisLabelFontSize: 13, catAxisLabelFontFace: "+mn-lt", catAxisLabelColor: HEX.dk1, valAxisHidden: true,
-     valAxisMinVal: 45, valGridLine: { style: "none" }, catGridLine: { style: "none" },
-     showLegend: true, legendPos: "b", legendFontSize: 12, legendFontFace: "+mn-lt",
-     showTitle: true, title: "Reported accuracy (%) for the same model and data", titleFontSize: 14, titleFontFace: "+mn-lt", titleColor: HEX.dk1 });
-T(s, "Same model, same data. Only the test changed. A random split lets the model see days right next to the test day, so it nearly knows the answer.",
-  { x: 8.4, y: 1.8, w: 4.3, h: 2.5, fontSize: 17, color: C.text2 });
-s.addNotes("Use only if asked about leakage. I made the common mistakes on purpose to measure the damage. Nothing about the model changed, only how it was tested.");
+s.addText("Backup: is it right more often when it is sure?", { placeholder: "title" });
+s.addTable([["Next-day predictions", "Model right", "Simple rule"],
+  ["All 39,174 tested predictions", "51.8%", "52.3%"],
+  ["Least confident fifth", "50.4%", "51.4%"],
+  ["Most confident fifth", "53.4%", "52.8%"],
+  ["Only confident days, 2020 to 2026 (fair test)", "53.3%", "52.4%"]].map((r, i) => r.map((c, j) => ({ text: c,
+    options: { bold: i === 0 || (i === 3 && j === 1), color: i === 0 ? C.background1 : C.text1, fill: { color: i === 0 ? C.accent1 : i % 2 ? C.background2 : C.background1 } } }))),
+  { x: 0.6, y: 1.5, w: 12.1, colW: [6.5, 2.8, 2.8], rowH: 0.55, fontSize: 16, valign: "middle", border: { type: "none" } });
+T(s, "A little, yes. But after correcting for 4 tests it could still be luck (p = 0.064). The app shows the user this confidence record.",
+  { x: 0.6, y: 4.7, w: 12.1, h: 0.9, fontSize: 16, italic: true, color: C.text2 });
+s.addNotes("Only if asked how to make it better. When the model is more sure, it is right a bit more often, 53.4 percent. But after correcting for four tests, it could still be luck. So I show it to the user, but I do not claim it.");
 
 const out = path.join(L.ROOT, "report", "PSX_Insight_Presentation_Short.pptx");
 pres.writeFile({ fileName: out }).then(async () => { await applyTheme(out, THEME); console.log("Wrote", out); });
