@@ -249,7 +249,7 @@ const course = [["Competence", "I use only methods I can explain. The LSTM was d
                 ["Confidentiality", "Public prices only. No personal data at any step"],
                 ["Intellectual property", "Sources cited, MIT licence, price data not republished"],
                 ["Computer misuse", "No bypassed logins or limits, slow request rate"],
-                ["Software process", "Requirements, design, 20 automated tests, monitoring plan"],
+                ["Software process", "Requirements, design, 34 automated tests, monitoring plan"],
                 ["Software = more than code", "Program, settings, system docs and a user guide"],
                 ["Warranty and liability", "Licensed \"as is\", but limits are shown to every user"],
                 ["Ethical dilemma", "BUY/SELL arrows looked good but could cost people money. I removed them"]];
