@@ -21,6 +21,7 @@ for (let i = 0; i < lines.length; i++) {
     if (n === 2 && rows[0][0] === "ID") { w[0] = 1100; w[1] = 8260; }
     if (n === 3 && rows[0][0] === "Requirement") { w[0] = 1900; w[1] = 5160; w[2] = 2300; }
     if (n === 4 && rows[0][0] === "Slide") { w[0] = 700; w[1] = 2300; w[2] = 5560; w[3] = 800; }
+    if (n === 3 && rows[0][0] === "Slide") { w[0] = 1500; w[1] = 6960; w[2] = 900; }
     const sum = w.reduce((a, b) => a + b);
     out.push(new Table({ width: { size: sum, type: WidthType.DXA }, columnWidths: w, rows: rows.map((r, k) => new TableRow({ tableHeader: k === 0, cantSplit: true,
       children: r.map((c, j) => new TableCell({ width: { size: w[j], type: WidthType.DXA }, margins: { top: 60, bottom: 60, left: 100, right: 100 },

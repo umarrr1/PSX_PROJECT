@@ -66,7 +66,23 @@ Every prediction is also written to `logs/prediction_log.csv`, and checked later
 * If there is time, let the class guess one round of **Can you beat it?**
 * If the app fails, don't fix it in front of the class. Go back to the slides and talk over slide 12.
 
-## 3. Slide by slide (10 minutes)
+## 3a. Short version: 7 slides, about 5 minutes (use this one)
+
+File: `report/PSX_Insight_Presentation_Short.pptx`. Slides 8 and 9 are backups, only if asked. If the teacher gives you even less time, skip the live demo and talk over slide 6 for 20 seconds.
+
+| Slide | Say this (in your own words) | Time |
+| --- | --- | --- |
+| 1 Title | Salaam, I'm Umar Qasim. PSX Insight predicts whether a PSX share closes higher after one day and after seven days. My first version said 56%. The real question became: can we trust that number? | 0:20 |
+| 2 The question | The 56% had four problems: one stock and only 206 days, threshold picked on the test data, no simple rule to compare, and a units mistake like the Mars Climate Orbiter. So I rebuilt it: 12 stocks, 2010-2026, over 39,000 predictions on days the model never saw. | 0:40 |
+| 3 How I tested it | Walk-forward: train on earlier days, test on the next 3 months, move forward, repeat, like real life. Always compare with a simple rule like "repeat yesterday's move". Three simple models vote, so every prediction can be explained. | 0:40 |
+| 4 Results | 51.8% for the next day, the simple rule 52.3%, no real difference. 7 days: a coin flip. A random split would have added 3.3 fake points. After trading costs: 10% a year vs 23% for just holding. When most confident, it's right 53.4%. Lesson: how you test matters more than the model. | 1:00 |
+| 5 Professional practice | Public data only, provider's terms respected. Written cleaning rules, 15 split errors fixed. Questions fixed before testing. The dilemma: I removed the BUY/SELL arrows because people could lose money. Every forecast shows its real track record. Everything versioned, logged and tested. | 0:50 |
+| 6 Live demo | Switch to the app: OGDC, "chance of a rise, never buy/sell", the grey card and orange badge, the Why tab, then the Backtest cost slider. Back to slides. | 1:00 |
+| 7 What I learned | 52% is no better than a one-line rule. Testing wrongly would have made it look much better. Showing the real number is the professional choice. Thank you, questions? | 0:20 |
+
+Total: about 4 minutes 50 seconds. The same words are in the speaker notes under each slide.
+
+## 3b. Full version (10 minutes, only if you get the time)
 
 Aim for about 40 seconds per slide, and 90 seconds for the demo. Slides 14 to 17 are backups: only show them if asked.
 
