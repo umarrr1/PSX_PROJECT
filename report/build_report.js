@@ -34,6 +34,7 @@ const ROB = JSON.parse(fs.readFileSync(path.join(L.REP, "robust.json"), "utf8"))
 const BT = JSON.parse(fs.readFileSync(path.join(L.REP, "backtest.json"), "utf8"));
 const bt = (c, n) => BT.by_cost[c][n];
 const yr = (c, n) => `${sgn(bt(c, n).annual)}%`;
+const AUD = JSON.parse(fs.readFileSync(path.join(L.REP, "audit", "audit.json"), "utf8"));
 const TUN = csv("tuning/final_test.csv").filter(r => r.horizon === 1);
 const tun = k => { const r = TUN.find(x => x.model === k);
   return { r, acc: pct(r.accuracy), gain: k === "current" ? "" : sgn(r.vs_current_points / 100) }; };
@@ -80,7 +81,7 @@ const title = [
   new Paragraph({ alignment: AlignmentType.CENTER,
     children: [new TextRun({ text: "Institute of Management Sciences (IMS), Peshawar, Pakistan", font: FONT, size: 20, italics: true })] }),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 240 },
-    children: [new TextRun({ text: "Course instructor: Sir Arbab Waseem Abbas. December 2026", font: FONT, size: 20 })] }),
+    children: [new TextRun({ text: "Course instructor: Dr. Arbab Waseem Abbas. December 15, 2026", font: FONT, size: 20 })] }),
 ];
 
 // ------------------------------------------------------------------ body
@@ -96,9 +97,13 @@ const cite = t => t.replace(/\[\d+\](?:, \[\d+\])*/g, m => {
   const n = m.match(/\d+/g).map(k => num(Number(k))).sort((a, b) => a - b);
   return n.length > 2 && n[n.length - 1] - n[0] === n.length - 1 ? `[${n[0]}]–[${n[n.length - 1]}]` : n.map(x => `[${x}]`).join(", ");
 });
-const vars = t => t.replace(/\bh = (\d)/g, "*h*\u00a0=\u00a0$1").replace(/\bp ([=<]) /g, "*p*\u00a0$1\u00a0");
+const vars = t => t.replace(/\bh = (\d)/g, "*h*\u00a0=\u00a0$1").replace(/\bp ([=<]) /g, "*p*\u00a0$1\u00a0")
+  .replace(/\b(Fig\.|Table|Section) (?=[\dIVX])/g, "$1\u00a0");
 L.style.filter = t => vars(smart(cite(t)));
 L.style.shade = false;
+
+// Small note under a table (abbreviations).
+const note = t => new Paragraph({ spacing: { before: 40, after: 60 }, children: L.runs(t, { size: 15 }) });
 
 // Numbered display equation: centred, with the number at the right margin.
 let eqN = 0;
@@ -115,188 +120,195 @@ const eq = (...c) => B.push(new Paragraph({ spacing: { before: 80, after: 80 },
 
 B.push(new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 80, line: 220 }, children: [
   new TextRun({ text: "Abstract", font: FONT, size: 18, bold: true, italics: true }),
-  new TextRun({ text: `—Reported accuracies for machine-learning stock prediction are often high, but many come from leaky validation or lack a simple baseline. This paper presents PSX Insight, a reproducible system that predicts whether ${nStocks} Pakistan Stock Exchange (PSX) stocks will close higher after one and after seven trading days. A weighted ensemble of logistic regression, random forest and gradient boosting was tested by walk-forward validation on ${testRows(1)} out-of-sample next-day predictions (${WF(1).test_period[0].slice(0, 4)}–${WF(1).test_period[1].slice(0, 4)}) and compared with three simple baselines using a paired block bootstrap. Next-day accuracy was ${pct(WF(1).accuracy)}, against ${pct(WF(1).baseline_accuracy)} for repeating the last move; seven-day accuracy was ${pct(WF(7).accuracy)}, against ${pct(WF(7).baseline_accuracy)} for the majority class. Neither difference was statistically significant. The next-day model did beat chance, but its signal was too weak to cover trading costs. In a controlled experiment, a random train/test split inflated accuracy by ${pp(leakGap(1))} points for the next day and ${pp(leakGap(7))} points for seven days. The results agree with the efficient market view for liquid PSX stocks. A dashboard shows every prediction beside its tested accuracy and baseline, and logs it for later checking. The paper also documents how professional practice, including data protection, honest reporting, accountability and ethical judgment, was applied at each step.`, font: FONT, size: 18, bold: true }),
+  new TextRun({ text: `—Many projects report a high accuracy for stock prediction, but the number often depends on how the model was tested. This report presents PSX Insight, a system that predicts whether the share prices of ${nStocks} companies on the Pakistan Stock Exchange (PSX) will be higher after one and after seven trading days. The study is quantitative. Daily prices from 2010 to 2026 were cleaned and turned into 17 features, and logistic regression, random forest and gradient boosting were combined in a weighted vote. The models were always trained on the past and tested on later days, which gave ${testRows(1)} next-day predictions. Next-day accuracy was ${pct(WF(1).accuracy)}, while simply repeating the last move gave ${pct(WF(1).baseline_accuracy)}. Seven-day accuracy was ${pct(WF(7).accuracy)}, against ${pct(WF(7).baseline_accuracy)} for the most common direction. Neither difference was statistically significant, and the small next-day signal did not cover trading costs. When the same model was tested with a random split, its accuracy rose by ${pp(leakGap(1))} and ${pp(leakGap(7))} points without any real improvement. Past prices alone therefore say little about the next move of these stocks, and the test method should be checked before any accuracy is believed. The report also explains how duties such as data protection, truthful reporting and accountability were applied, and why BUY and SELL signals were removed from the dashboard.`, font: FONT, size: 18, bold: true }),
 ]}));
 B.push(new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 120 }, children: [
   new TextRun({ text: "Index Terms", font: FONT, size: 18, bold: true, italics: true }),
-  new TextRun({ text: "—Data leakage, explainable AI, model cards, Pakistan Stock Exchange, professional practice, stock direction prediction, walk-forward validation.", font: FONT, size: 18, bold: true }),
+  new TextRun({ text: "—Data leakage, explainable machine learning, Pakistan Stock Exchange, professional practice, stock prediction, walk-forward validation.", font: FONT, size: 18, bold: true }),
 ]}));
 
 // I. INTRODUCTION ---------------------------------------------------------
 B.push(h1("Introduction"));
 B.push(h2("Background"));
-P("The Pakistan Stock Exchange (PSX) is the country's main equity market, and its KSE-100 index tracks the largest listed companies. Prices react to company results, interest rates, politics and investor mood, so daily movements are noisy. With free price data and libraries such as scikit-learn [5], training a model and getting an accuracy figure takes an afternoon. Finding out whether that figure means anything took most of this project.");
-B.push(h2("Importance in Professional Practice"));
-P("A stock forecast affects real people: a retail investor may trade on it. Lecture 1 of this course frames data science as a six-step process (collection, cleaning, exploration, modelling, deployment and storytelling) with a professional responsibility at every step. The Mars Climate Orbiter, lost because two teams used different units [26], shows that technical errors are often failures of professional practice such as missing documentation, review and testing. An over-optimistic stock model fails in a similar way. The code runs without errors, and the mistake is in what the results are said to show.");
+P("The Pakistan Stock Exchange (PSX) is the main equity market of the country, and the KSE-100 index follows its largest companies. Share prices move every day because of company results, interest rates, politics and the mood of investors. Daily prices can be downloaded for free, and with a library such as scikit-learn [5] a student can train a model on them in one afternoon. It is much harder to know whether the accuracy that comes out of that model is real. Most of the time in this project went into that second part.");
+B.push(h2("Importance in Data Science and Professional Practice"));
+P("Somebody may put money behind a stock forecast, so a wrong accuracy figure can hurt a person. The first lecture of this course describes data science as six steps, from collecting data to communicating results, and gives a professional duty for each step. The same lecture uses the Mars Climate Orbiter as a warning. That spacecraft was lost because two teams worked in different units and nobody caught it [26]. A stock model can fail just as quietly, because the program runs without an error and still reports a number that is too good.");
+B.push(h2("Objectives"));
+P(`The aim was to build a documented prediction system for ${nStocks} PSX stocks and to test it fairly. Four research questions, each with a null hypothesis, were written in the proposal before testing:`);
+for (const [k, q] of [["RQ1", "Do the models beat simple rules?"], ["RQ2", "How much does a random split raise the reported accuracy?"],
+  ["RQ3", "Which features matter, and are they the same for every stock?"], ["RQ4", "Do the results hold across sectors and years?"]])
+  B.push(new Paragraph({ indent: { left: 660, hanging: 560 }, tabStops: [{ type: TabStopType.LEFT, position: 660 }], spacing: { line: 230 },
+    children: [new TextRun({ text: `${k}:`, font: FONT, size: 20 }), new TextRun({ children: [new Tab(), q], font: FONT, size: 20 })] }));
+P("Two practical goals were added to these. Each prediction should come with a reason the user can read, and the finished dashboard should state how often the model has been right.");
 B.push(h2("Problem Statement"));
-P("Stock prediction studies often overstate what they show. Common weaknesses are a single stock, a random split that lets the model see the future, no simple baseline, thresholds tuned on test data, a black-box model and results presented as a promise of profit [7], [8], [9]. The research problem is: *can PSX price direction be predicted better than a simple rule, when the test is done correctly, and can the predictions be explained to a user?*");
-B.push(h2("Objectives and Research Questions"));
-P(`The objectives were to build a documented pipeline for ${nStocks} stocks, compare models with baselines under walk-forward validation, measure the effect of leakage, explain predictions, deploy a monitored dashboard and report limitations. Four research questions were fixed in the proposal before testing, each with a null hypothesis:`);
-for (const [k, q] of [["RQ1", "Do models beat simple baselines?"], ["RQ2", "How much does a random split inflate accuracy?"],
-  ["RQ3", "Which features matter, and is that consistent across stocks?"], ["RQ4", "Do results hold across sectors and periods?"]])
-  B.push(new Paragraph({ indent: { left: 560, hanging: 460 }, tabStops: [{ type: TabStopType.LEFT, position: 560 }], spacing: { line: 230 },
-    children: [new TextRun({ text: k, bold: true, font: FONT, size: 20 }), new TextRun({ children: [new Tab(), q], font: FONT, size: 20 })] }));
-B.push(h2("Paper Organization"));
-P("Section II reviews related work. Section III describes the method. Section IV presents and discusses the results. Section V shows how professional practice was integrated. Section VI concludes with limitations and future work.");
+P("Many stock prediction projects test on one stock, shuffle past and future days together, or never compare the model with a simple rule. Any of these can make a weak model look strong [8], [9]. This report therefore asks whether the direction of PSX prices can be predicted better than a simple rule when the test is done correctly, and whether the prediction can be explained to an ordinary user.");
+B.push(h2("Structure of the Report"));
+P("Section II reviews earlier work. Section III explains the data, the models and the test method. Section IV gives the results and compares them with other studies. Section V describes the professional practice side of the project, and Section VI concludes.");
 
 // II. LITERATURE REVIEW ---------------------------------------------------
 B.push(h1("Literature Review"));
-B.push(h2("Market Efficiency"));
-P("Fama's efficient market hypothesis [1] states that prices reflect available information, so past prices alone should not predict future returns reliably. Lo's adaptive markets hypothesis [2] softens this: predictability can appear and disappear as market conditions and participants change. Under either view, any edge from technical indicators should be small and should not last, so a large accuracy figure would be a warning sign here.");
-B.push(h2("Machine Learning for Price Direction"));
-P("Patel *et al.* [6] compared neural networks, support vector machines, random forests and naive Bayes on Indian stocks and indices and found random forests strongest when indicators were used as continuous inputs. Fischer and Krauss [7] applied LSTM networks to S&P 500 stocks; their strategy beat the market until 2009, but after 2010 its profit after costs was close to zero, which is consistent with adaptive markets. Random forests [3] and gradient boosting [4] remain the standard choices for tabular indicator data.");
-B.push(h2("Studies on the Pakistan Stock Exchange"));
-P("Akhter and Raza [21] trained a random forest on KSE-100 index data with a sliding window and reported 58% accuracy. Raza and Akhtar [22] predicted the next-day direction of the same index from 27 technical indicators and reported 85% for ANN and SVM, 84% for random forest and 78% for LSTM, using an 80/20 split. Their paper does not say whether the split was random or chronological, and it compares the four models with each other but not with a naive rule. Results that differ this much on one market are hard to interpret without those details.");
-B.push(h2("Evaluation Pitfalls"));
-P("Kaufman *et al.* [10] define leakage as information in training data that would not be available at prediction time, and show how it inflates results. In finance, Bailey *et al.* [8] show that trying many strategies on one history produces false discoveries, and López de Prado [9] recommends purging training samples whose labels overlap the test period. Accuracy differences between two classifiers are often tested with McNemar's test [11], but it assumes independent observations; dependent ones call for a block bootstrap [13], and testing many stocks requires control of the false discovery rate [12].");
-B.push(h2("Responsible AI Documentation"));
-P("Model cards [14] and datasheets for datasets [15] document a model's intended use, data and limits. Sculley *et al.* [16] describe the hidden maintenance costs of deployed machine learning, and Gama *et al.* [17] survey concept drift, which makes monitoring necessary. Professional codes [18], [19] ask engineers to state the limits of their work.");
-B.push(h2("Comparison and Research Gap"));
-P(`Table ${tabNext()} compares the closest studies with this work. The gap addressed here is a PSX study that combines several stocks and sectors, walk-forward validation with purging, explicit baselines with statistical tests, a measured leakage experiment and per-prediction explanations, documented as a professional workflow.`);
-B.push(...tableCaption("Comparison of Related Approaches"));
+B.push(h2("Predictability of Stock Prices"));
+P("Fama [1] argued that prices already contain the available information, which leaves little for a model that only sees old prices. Lo [2] took a softer position. In his adaptive markets view, patterns can exist for a while and then disappear once enough traders use them. I took one practical lesson from both papers. If a model built on past prices shows a very high accuracy, the test should be checked before the model is praised.");
+B.push(h2("Machine Learning Studies"));
+P("Patel *et al.* [6] compared four methods on Indian stocks and indices, namely an artificial neural network (ANN), a support vector machine (SVM), random forest and naive Bayes. Random forest did best when the indicators were given as continuous values. Fischer and Krauss [7] trained long short-term memory (LSTM) networks on the S&P 500 stocks. Their strategy earned good returns in earlier years, but from 2010 onwards the profit after trading costs was close to zero. For tables of indicators, random forest [3] and gradient boosting [4] are still common choices, and both are used here.");
+P("Two recent studies cover Pakistan. Akhter and Raza [21] trained a random forest on the KSE-100 index with a sliding window and reached 58% accuracy. Raza and Akhtar [22] predicted the next-day direction of the same index from 27 indicators. They reported 85% for ANN and SVM, 84% for random forest and 78% for LSTM with an 80/20 split. The paper does not say if that split was random or by date, and it gives no result for a simple rule. A gap of up to 27 points between two studies of the same index is difficult to explain without this information.");
+B.push(h2("Common Testing Mistakes"));
+P("Kaufman *et al.* [10] call it leakage when a model learns from information it would not have on the day of the prediction. Bailey *et al.* [8] show that if enough strategies are tried on one price history, some will look profitable by luck. For labels that look several days ahead, López de Prado [9] advises removing the training days that overlap with the test period. The choice of statistical test also matters. McNemar's test [11] is common for comparing two classifiers, but it assumes that the observations are independent, and stock days are not. A block bootstrap [13] keeps neighbouring days together. When many stocks are tested at once, the false discovery rate should be controlled as well [12].");
+B.push(h2("Documentation and Ethics"));
+P("Model cards [14] and datasheets [15] are short documents that state what a model or a dataset is for and where it should not be used. Sculley *et al.* [16] explain why a machine learning system becomes costly to maintain after release, and Gama *et al.* [17] review how models go out of date when the data changes. The codes of the Association for Computing Machinery (ACM) and of the software engineering profession [18], [19] both expect engineers to be open about the limits of their work.");
+B.push(h2("Comparison and Gap in the Literature"));
+P(`Table ${tabNext()} places this project beside the closest studies. I did not find a PSX study that tests several stocks by date, compares the model with simple rules, measures the effect of leakage and explains single predictions to the user. This project tries to do all four.`);
+
+// III. METHODOLOGY --------------------------------------------------------
+B.push(h1("Methodology"));
+B.push(h2("Research Approach"));
+P(`This is a quantitative study based on experiments. The stocks, features, model settings and test design were fixed before the final evaluation and written in a decision log. Fig. ${figNext()} shows the six steps from the lecture, the duty attached to each one and the place where the evidence is kept.`);
+B.push(...tableCaption("Comparison With Related Studies"));
 B.push(table([
   ["Study", "Market", "Models", "Validation and baselines", "Explanations"],
   ["Patel *et al.* [6]", "India", "ANN, SVM, RF, NB", "Hold-out", "Not a focus"],
   ["Fischer and Krauss [7]", "US S&P 500", "LSTM, RF, LR", "Rolling windows", "Partly"],
   ["Akhter and Raza [21]", "KSE-100 index", "RF", "Sliding window", "Not stated in abstract"],
-  ["Raza and Akhtar [22]", "KSE-100 index", "ANN, SVM, LSTM, RF", "80/20 split; no naive baseline stated", "Feature importance"],
-  ["This work", `PSX, ${nStocks} stocks`, "LR, RF, GB ensemble", "Walk-forward with purging; 3 baselines; tests", "Global and per prediction"],
+  ["Raza and Akhtar [22]", "KSE-100 index", "ANN, SVM, LSTM, RF", "80/20 split, no simple rule stated", "Feature importance"],
+  ["This work", `${nStocks} PSX stocks`, "LR, RF, GB ensemble", "Walk-forward with purging, three baselines", "Overall and per prediction"],
 ], [1080, 820, 1000, 1200, 940]));
-
-// III. METHODOLOGY --------------------------------------------------------
-B.push(h1("Methodology"));
-B.push(h2("Research Approach"));
-P(`The study is quantitative and experimental. Hypotheses, the stock list, features, model settings, the decision threshold and the validation design were fixed before the final evaluation and recorded in a decision log. Fig. ${figNext()} maps each step of the process to its professional responsibility and the evidence kept in the repository.`);
-B.push(...figure(path.join(FIG, "fig_process.png"), "The six-step data science process from Lecture 1, with the professional responsibility applied at each step and the evidence kept for audit."));
+B.push(note("LR: logistic regression. RF: random forest. GB: gradient boosting. NB: naive Bayes."));
+B.push(...figure(path.join(FIG, "fig_process.png"), "Six steps of the data science process with the professional duty and the evidence for each step."));
 B.push(h2("Data Collection"));
-P(`Daily adjusted open, high, low, close and volume data for ${nStocks} liquid KSE-100 stocks in five sectors (energy, banking, cement, fertilizer and technology) were downloaded from Yahoo Finance using the open-source yfinance library. Only public company-level prices were collected; no personal data was involved. Each raw file is stored unchanged with a provenance record containing the download time, library version and SHA-256 hash. Because the provider's terms forbid redistribution, raw data is not committed to the repository; a single command rebuilds it. Two stocks from an earlier version (ENGRO, HUBC) stopped downloading from the source, so they were replaced and the change was logged.`);
+P(`I used daily open, high, low, close and volume data for ${nStocks} large KSE-100 companies from five sectors, which are energy, banking, cement, fertilizer and technology. The data came from Yahoo Finance through the open-source yfinance library. It contains company prices only and nothing about any person. Each download is saved unchanged together with its date, the library version and a SHA-256 hash, so a later change to the file can be detected. The terms of the provider do not allow the data to be shared again. For this reason the raw files are not on GitHub, and one command downloads them again. ENGRO and HUBC were in an earlier version but could no longer be downloaded, so they were replaced.`);
 B.push(h2("Data Cleaning"));
-P(`Seven written rules were applied in order, and every row they affected was counted (Table ${tabNext()}). Days before 2010 were excluded to avoid the 2008 floor-price freeze. Zero-volume rows were removed after inspection showed that they were exchange holidays on which the source repeated the previous close; the same rule removed a stale period at the start of 2010 that appeared in every stock. Around share splits and bonus issues in 2024–2025 the source mixed prices from before and after the event, which created false one-day moves as large as +396%. These were first noticed when an early backtest showed an impossible profit. The exchange limits daily moves to about 10%, so moves above 30% were matched to a standard split ratio and earlier prices rescaled; ${stepSum("6.")} such errors in four stocks were repaired. Remaining moves above 15% were flagged and kept, since some of them are real events.`);
-B.push(...tableCaption("Cleaning Log Summary (All Stocks)"));
+P(`Seven rules were applied in a fixed order, and Table ${tabNext()} shows how many rows each one touched. Data before 2010 was left out because the exchange froze prices during the 2008 crisis. Rows with zero volume turned out to be holidays on which the source had repeated the last price, so they were removed.`);
+P(`The worst problem was found late. An early backtest showed a profit that could not be true, and the reason was in the data. Around share splits in 2024 and 2025 the source had mixed old and new prices, which created false one-day jumps of up to 396%. The exchange only allows a move of about 10% in a day. Any jump above 30% was therefore matched to a common split ratio and the earlier prices were rescaled. This repaired ${stepSum("6.")} errors in four stocks. Moves above 15% that remained were marked but kept, because real events can cause them.`);
+B.push(...tableCaption("Rows Affected by Each Cleaning Rule"));
 B.push(table([
   ["Rule", "Action", "Rows"],
-  ["Raw rows downloaded", "-", totalRaw.toLocaleString("en-US")],
+  ["Rows downloaded", "–", totalRaw.toLocaleString("en-US")],
   ["Duplicate dates", "Removed", stepSum("1.")],
-  ["Before 2010-01-01", "Removed", stepSum("2.").toLocaleString("en-US")],
+  ["Before 2010", "Removed", stepSum("2.").toLocaleString("en-US")],
   ["Missing values", "Removed", stepSum("3.")],
-  ["Zero-volume (holiday) bars", "Removed", stepSum("4.").toLocaleString("en-US")],
+  ["Zero volume (holidays)", "Removed", stepSum("4.").toLocaleString("en-US")],
   ["Impossible prices", "Removed", stepSum("5.")],
   ["Share-split errors", "Repaired", stepSum("6.")],
-  ["Daily move above 15%", "Flagged, kept", stepSum("7.")],
-  ["Clean rows used", "-", totalClean.toLocaleString("en-US")],
+  ["Daily move above 15%", "Marked, kept", stepSum("7.")],
+  ["Rows used", "–", totalClean.toLocaleString("en-US")],
 ], [2300, 1300, 1000]));
-B.push(h2("Features and Targets"));
-P("Seventeen features were computed from past prices only: returns over 1, 5, 10 and 20 days, 20-day volatility, RSI, MACD and its histogram divided by price, Bollinger position and width, stochastic %K and %D, ATR divided by price, volume relative to its 20-day average, price relative to its 20- and 50-day averages, and a moving-average cross. All are scale-free, so a single model can serve stocks priced from tens to thousands of rupees without identifying a stock by its price level. A unit test confirms that changing future prices never changes past features. For stock *i* on day *t*, with closing price *C* and horizon *h* in trading days, the target is");
-eq(new MathSuperScript({ children: [msub("y", "i,t")], superScript: [mr("(h)")] }), up("\u00a0=\u00a01 if\u00a0"), msub("C", "i,t+h"), mr(" > "), msub("C", "i,t"), up(", else 0"));
-P("for h = 1 and h = 7. Earlier 30- and 90-day forecasts were removed: the 90-day model had scored below its baseline, and long horizons provide few independent test periods.", { indent: false });
+B.push(h2("Features and Target"));
+P("The model sees 17 numbers for each stock and day, all calculated from past data. They are the returns over 1, 5, 10 and 20 days, the 20-day volatility, the relative strength index (RSI), the moving average convergence divergence (MACD) and its histogram, the position and width of the Bollinger bands, two stochastic values, the average true range (ATR), the volume compared with its 20-day average, the price compared with its 20-day and 50-day simple moving averages (SMA), and a moving-average cross. All of them are ratios, percentages or fixed scales. This lets one model learn from cheap and expensive stocks together. For stock *i* on day *t*, with closing price *C*, the target is");
+eq(new MathSuperScript({ children: [msub("y", "i,t")], superScript: [mr("(h)")] }), up(" = 1 if "), msub("C", "i,t+h"), mr(" > "), msub("C", "i,t"), up(", else 0,"));
+P("where *h* is the horizon in trading days. I used h = 1 and h = 7. The first version also had 30-day and 90-day forecasts. They were removed because the 90-day model was worse than a simple rule and because long horizons leave very few separate periods to test on.", { indent: false });
 B.push(h2("Models"));
-P("The model is a weighted soft-voting ensemble of logistic regression (weight 0.2), random forest (0.4) and histogram gradient boosting (0.4), all with class weights. With *p* the probability of a rise given by each member, the ensemble probability is");
-eq(mr("p̂"), mr(" = 0.2 "), msub("p", "LR"), mr(" + 0.4 "), msub("p", "RF"), mr(" + 0.4 "), msub("p", "GB"));
-P("and the forecast is UP when this value is at least 0.5. Logistic regression is fully interpretable; the tree models capture non-linear effects. An LSTM from the first version was dropped. It did not beat the baseline, and its predictions were hard to explain to a user. The weights were carried over from the first version and the threshold set to 0.5; neither was re-tuned on the walk-forward test data.", { indent: false });
-B.push(h2("Validation Protocol"));
-P(`Walk-forward validation trained the ensemble on all stocks using only dates before each test block, then tested it on the next quarter (63 trading days), as shown in Fig. ${figNext()}, starting after three years of training data. Because a label looks *h* days ahead, the last *h* days before each test block were purged from training [9]. This gave ${testRows(1)} test predictions for h = 1 and ${testRows(7)} for h = 7. Three baselines were scored on the same rows: the training majority class, persistence (repeat the sign of the last *h*-day return) and always UP. Accuracy intervals came from a moving-block bootstrap over dates (1,000 resamples, 20-day blocks) [13], because returns on the same day and on nearby days are correlated. The ensemble was compared with its best baseline using a paired block bootstrap over dates (2,000 resamples, 60-day blocks), and per-stock *p*-values were adjusted with the Benjamini-Hochberg procedure [12]. McNemar's test [11] was considered first but rejected as the main test, because seven-day labels overlap and stocks move together, so it would overstate significance.`);
-B.push(...figure(path.join(FIG, "fig_walkforward.png"), "Walk-forward validation. The training window grows by one quarter per fold, and the last *h* days before each test block are purged."));
-B.push(h2("Explainability"));
-P("Global importance was measured by permutation: shuffling one feature and recording the increase in log-loss on the final two years of data. For each prediction in the dashboard, the contribution of each feature *j* to the log-odds of the logistic regression member is shown, together with each member's vote:");
-eq(msub("φ", "j"), mr(" = "), msub("β", "j"), new MathFraction({ numerator: [msub("x", "j"), mr(" − "), msub("μ", "j")], denominator: [msub("σ", "j")] }));
-P("where β is the fitted coefficient and μ and σ are the training mean and standard deviation. For a linear model whose features are treated as independent, this equals the SHAP value [20], so the planned SHAP explanation is obtained without an extra dependency.", { indent: false });
-B.push(h2("Deployment and Monitoring"));
-P(`A Streamlit dashboard (Fig. ${figNext()}) downloads the latest available prices, loads the versioned models and shows, for the selected stock, the probability of a rise after one and seven days, a ±1σ price range, the reasons, and the model's tested accuracy beside the best baseline. Every prediction is written to an audit log with the model version and later checked against the real price. Drift in each feature [17] is flagged with the Population Stability Index,`);
-eq(up("PSI = "), new MathSum({ children: [mr("("), msub("a", "b"), mr(" − "), msub("e", "b"), up(") ln("), msub("a", "b"), mr(" / "), msub("e", "b"), mr(")")], subScript: [mr("b")] }));
-P("where *a* and *e* are the recent and training shares of values in bin *b*. A value above 0.25 is treated as a major shift. The screen states the download time and the latest trading day, because the free source can lag the exchange by a few days, and the app falls back to saved prices with a visible warning when offline. A monitoring plan sets weekly checks, quarterly retraining and a rollback rule.", { indent: false });
-const figDash = figure(path.join(L.ROOT, "docs", "screenshots", "forecast_live.png"), "Dashboard forecast for one stock (OGDC, 15 December 2026). Each card shows the model's tested accuracy beside the simple rule, and is grey because the model was not shown to beat that rule.");
-B.push(h2("Tools"));
-P("Python 3.11, pandas, NumPy, scikit-learn [5], SciPy, Matplotlib, Plotly and Streamlit were used, with versions pinned in a requirements file. Git provided version control, and 34 automated tests check look-ahead (including the tuning experiment), purging, cleaning, statistics, explanations, offline use and the audit log; nine of them run the real dashboard. They run on every push; the dashboard tests need the local price files and are skipped there.");
+P("Three models vote on each prediction. Logistic regression (LR) is simple, and its reasoning can be read directly from its coefficients. Random forest (RF) and gradient boosting (GB) can also pick up patterns that are not straight lines. If each model gives a probability *p* that the price will rise, the final probability is");
+eq(mr("p̂"), mr(" = 0.2 "), msub("p", "LR"), mr(" + 0.4 "), msub("p", "RF"), mr(" + 0.4 "), msub("p", "GB"), up("."));
+P("The forecast is UP when (2) gives 0.5 or more. The weights come from the first version of the project and were not changed after seeing test results. That version also contained an LSTM network. I dropped it because it did not beat the simple rule and I could not explain its predictions to a user.", { indent: false });
+B.push(h2("Testing Method"));
+P(`The models were tested with walk-forward validation (Fig. ${figNext()}). They are trained on everything before a certain date and tested on the next 63 trading days, which is about one quarter. Then the window moves forward and the process repeats. The first test starts after three years of training data. Since a label looks *h* days ahead, the last *h* days before each test period are removed from training [9]. This produced ${testRows(1)} test predictions for the next day and ${testRows(7)} for seven days.`);
+P("The same days were also predicted with three simple rules, or baselines. The first always gives the more common direction in the training data, the second repeats the last move (persistence), and the third always says UP. Confidence intervals (CI) come from a block bootstrap with 1,000 resamples of 20-day blocks [13]. To compare the ensemble with the best baseline, a paired block bootstrap with 2,000 resamples of 60-day blocks was used. The results for single stocks were corrected with the Benjamini-Hochberg method [12].");
+B.push(...figure(path.join(FIG, "fig_walkforward.png"), "Walk-forward validation. The training period grows in each fold, and the last *h* days before every test period are removed (purged)."));
+B.push(h2("Explaining the Predictions"));
+P("To see which features matter overall, each one was shuffled in the last two years of data and the increase in the log-loss was recorded. For a single prediction, the dashboard shows how far each feature *j* moved the logistic regression member,");
+eq(msub("φ", "j"), mr(" = "), msub("β", "j"), new MathFraction({ numerator: [msub("x", "j"), mr(" − "), msub("μ", "j")], denominator: [msub("σ", "j")] }), up(","));
+P("where β is the coefficient and μ and σ are the mean and standard deviation in the training data. For a linear model with features treated as independent, (3) equals the Shapley additive explanations (SHAP) value of Lundberg and Lee [20].", { indent: false });
+B.push(h2("Dashboard and Monitoring"));
+P(`The models run inside a Streamlit dashboard (Fig. ${figNext()}). It downloads the latest prices and shows the chance of a rise, a likely price range, the reasons and the tested accuracy next to that of the simple rule. The time of the download and the last trading day are printed on the screen, since the free source can be a few days behind the exchange. Without internet the dashboard uses saved prices and says so.`);
+P("Every prediction is stored with the model version and checked later against the real price. The dashboard also watches for a change in the data with the population stability index,");
+eq(up("PSI = "), new MathSum({ children: [mr("("), msub("a", "b"), mr(" − "), msub("e", "b"), up(") ln("), msub("a", "b"), mr(" / "), msub("e", "b"), mr(")")], subScript: [mr("b")] }), up(","));
+P("where *a* is the share of recent values in bin *b* and *e* is the share in the training data. A value above 0.25 is treated as a large change. The monitoring plan asks for a weekly check and for new training every quarter.", { indent: false });
+const figDash = figure(path.join(L.ROOT, "docs", "screenshots", "forecast_live.png"), "Forecast for OGDC in the dashboard on 15 December 2026. The bars are grey because the model was not shown to beat the simple rule.");
+B.push(h2("Tools and Technologies"));
+P("The project is written in Python 3.11 with pandas, NumPy, scikit-learn and SciPy. Matplotlib and Plotly draw the charts, Streamlit runs the dashboard, and Git and GitHub keep the versions. There are 34 automated tests. One of them changes future prices and confirms that the features of earlier days stay the same.");
 B.push(...figDash);
 
 // IV. RESULTS --------------------------------------------------------------
 B.push(h1("Results and Discussion"));
-B.push(h2("RQ1: Models Against Baselines"));
-P(`Table ${tabNext()} and Fig. ${figNext()} give the main result.`);
-B.push(...tableCaption("Out-of-Sample Results (Walk-Forward)"));
+B.push(h2("RQ1: Comparison With Simple Rules"));
+P(`Table ${tabNext()} and Fig. ${figNext()} show the accuracy on days the models had never seen. For the next day the ensemble was right ${pct(WF(1).accuracy)} of the time, while repeating the last move was right ${pct(WF(1).baseline_accuracy)} of the time. The difference of ${sgn(pair(1).diff)} points is not significant (${L.pEq(pair(1).p_value)}). For seven days the ensemble reached ${pct(WF(7).accuracy)} and the most common direction ${pct(WF(7).baseline_accuracy)}, which is again not a significant difference (${L.pEq(pair(7).p_value)}). The null hypothesis of RQ1 cannot be rejected for either horizon.`);
+B.push(...tableCaption("Accuracy in Walk-Forward Testing"));
 const resRows = [["Method", "Next day (95% CI)", "Seven days (95% CI)"]];
 for (const [k, lab] of [["model", "**Ensemble**"], ["member_lr", "Logistic regression"], ["member_rf", "Random forest"],
-  ["member_gb", "Gradient boosting"], ["majority", "Baseline: majority"], ["persistence", "Baseline: persistence"], ["always_up", "Baseline: always UP"]]) {
+  ["member_gb", "Gradient boosting"], ["majority", "Baseline: most common"], ["persistence", "Baseline: persistence"], ["always_up", "Baseline: always UP"]]) {
   resRows.push([lab, ...H.map(h => `${pct(ov[h][k].accuracy)} (${pp(ov[h][k].acc_ci_low)}–${pp(ov[h][k].acc_ci_high)})`)]);
 }
-resRows.push(["Ensemble balanced acc.", ...H.map(h => pct(WF(h).balanced_accuracy))]);
-resRows.push(["Ensemble Brier score", ...H.map(h => WF(h).brier.toFixed(4))]);
-resRows.push(["Gain over best baseline (pts)", ...H.map(h => `${sgn(pair(h).diff)} (${sgn(pair(h).ci[0])} to ${sgn(pair(h).ci[1])})`)]);
-resRows.push(["*p*-value (paired bootstrap)", ...H.map(h => pair(h).p_value.toFixed(2))]);
+resRows.push(["Ensemble minus best baseline", ...H.map(h => `${sgn(pair(h).diff)} (${sgn(pair(h).ci[0])} to ${sgn(pair(h).ci[1])})`)]);
+resRows.push(["*p*-value of the difference", ...H.map(h => pair(h).p_value.toFixed(2))]);
 B.push(table(resRows, [1920, 1500, 1580]));
-P(`For the next trading day the ensemble reached ${pct(WF(1).accuracy)} and ${verdict(1)}. For seven trading days it reached ${pct(WF(7).accuracy)} and ${verdict(7)}. The share of up moves in the test period was ${pct(WF(1).up_rate)} for h = 1 and ${pct(WF(7).up_rate)} for h = 7, so accuracy near 50% is close to chance. The null hypothesis of RQ1 (the model is no better than the best baseline) ${(better(1) && sig(1)) || (better(7) && sig(7)) ? "is rejected only where stated above" : "cannot be rejected at either horizon"}. Against pure chance the next-day ensemble was ${sgn(chance(1).diff)} points above 50% (95% CI ${sgn(chance(1).ci[0])} to ${sgn(chance(1).ci[1])}, ${L.pEq(chance(1).p_value)}), so it does contain a small real signal; at seven days it was no better than chance (${sgn(chance(7).ci[0])} to ${sgn(chance(7).ci[1])}). The choice of test matters: McNemar's test would have called the seven-day result significantly worse (${L.pEq(WF(7).mcnemar_vs_baseline.p_value)}), a false certainty produced by treating overlapping labels as independent.`, { before: 120 });
-B.push(...figure(path.join(FIG, "fig_accuracy.png"), "Out-of-sample accuracy with 95% block-bootstrap confidence intervals. Blue: ensemble; grey: its members; gold: baselines. The dotted line marks 50%."));
-P(`The persistence baseline performed well for the next day (${pct(ov[1].persistence.accuracy)}), which indicates short-term momentum: a stock that rose today was slightly more likely to rise tomorrow. The ensemble's small signal appears to be largely this same effect, since it adds nothing measurable to it. Without simple rules in the comparison, this would not have been visible.`);
+P(`The next-day model is still better than a coin. It was ${sgn(chance(1).diff).slice(1)} points above 50% (95% CI ${sgn(chance(1).ci[0]).slice(1)} to ${sgn(chance(1).ci[1]).slice(1)}, ${L.pEq(chance(1).p_value)}). The seven-day model was not. Persistence did well for the next day, which means that a stock that rose today was slightly more likely to rise tomorrow. The ensemble seems to have learned mostly this same effect, because it adds nothing measurable to the rule.`, { before: 120 });
+P(`Table ${tabNext()} adds precision, recall and the F1-score. Most values are close to 50%, so there is no useful skill hidden behind the accuracy. Of the days on which the ensemble said UP, ${pct(ov[1].model.precision_up)} really went up. It did slightly better with its DOWN forecasts, and ${pct(AUD.h1.summary.down_right)} of those were right.`);
+B.push(...figure(path.join(FIG, "fig_accuracy.png"), "Accuracy with 95% confidence intervals. Blue is the ensemble, grey its three members and gold the baselines. The dotted line is 50%."));
+B.push(...tableCaption("Precision, Recall and F1-Score (%)"));
+B.push(table([["Model", "Horizon", "Precision (UP)", "Recall (UP)", "Macro F1"],
+  ...H.flatMap(h => [["model", "**Ensemble**"], ["member_lr", "Logistic regression"], ["member_rf", "Random forest"], ["member_gb", "Gradient boosting"]]
+    .map(([k, n]) => [n, h === 1 ? "1 day" : "7 days", pp(ov[h][k].precision_up), pp(ov[h][k].recall_up), pp(ov[h][k].f1_macro)]))],
+  [1450, 700, 1150, 950, 790]));
 
-B.push(h2("RQ2: The Leakage Experiment"));
-P(`The same ensemble was evaluated three ways on the same data (Fig. ${figNext()}). A random 80/20 split, which mixes future and past days, reported ${pct(leakRow(1, "Random"))} for h = 1 and ${pct(leakRow(7, "Random"))} for h = 7, against ${pct(leakRow(1, "Walk-forward, fixed"))} and ${pct(leakRow(7, "Walk-forward, fixed"))} under correct walk-forward validation. Choosing the decision threshold on test results added ${pp(leakRow(1, "Walk-forward + threshold") - leakRow(1, "Walk-forward, fixed"))} and ${pp(leakRow(7, "Walk-forward + threshold") - leakRow(7, "Walk-forward, fixed"))} points. Because one split can be lucky, the random split was repeated five times and compared with walk-forward on the same rows: it inflated accuracy by ${pp(rq2(1).diff)} points for h = 1 (95% CI ${pp(rq2(1).ci[0])} to ${pp(rq2(1).ci[1])}) and ${pp(rq2(7).diff)} for h = 7 (${pp(rq2(7).ci[0])} to ${pp(rq2(7).ci[1])}), so the RQ2 null hypothesis (no difference) is rejected. The inflation is larger for seven days because neighbouring labels overlap: with a random split, a test day's outcome is almost the same as that of the training days beside it. So the seven-day model, which does not work, looks as if it does.`);
-const figLeak = figure(path.join(FIG, "fig_leakage.png"), "The same model and data evaluated three ways. Red: common but leaky evaluations; green: correct walk-forward result.");
+B.push(h2("RQ2: Effect of Wrong Testing"));
+P(`For this question the same ensemble was tested in wrong ways on purpose (Fig. ${figNext()}). With a random 80/20 split it scored ${pct(leakRow(1, "Random"))} for the next day and ${pct(leakRow(7, "Random"))} for seven days. One lucky split could mislead, so the random split was repeated five times and compared with walk-forward testing on the same rows. The random split added ${pp(rq2(1).diff)} points for the next day (95% CI ${pp(rq2(1).ci[0])} to ${pp(rq2(1).ci[1])}) and ${pp(rq2(7).diff)} points for seven days (95% CI ${pp(rq2(7).ci[0])} to ${pp(rq2(7).ci[1])}), and the null hypothesis of RQ2 is rejected. The effect is larger for seven days because two neighbouring days share most of their seven-day window. After a random split, the model has almost seen the answer. Choosing the decision threshold on the test data also raised the accuracy, by ${pp(leakRow(1, "Walk-forward + threshold") - leakRow(1, "Walk-forward, fixed"))} and ${pp(leakRow(7, "Walk-forward + threshold") - leakRow(7, "Walk-forward, fixed"))} points.`);
+const figLeak = figure(path.join(FIG, "fig_leakage.png"), "One model tested in three ways. Red bars are wrong methods and green bars the correct one.");
 
-B.push(h2("RQ3: Which Features Matter"));
-P(`Permutation importance (Fig. ${figNext()}) ranked ${and(top(1))} highest for the next day and ${and(top(7))} highest for seven days. All importance values are very small, consistent with the weak overall signal. The mean pairwise Spearman correlation of the per-stock rankings was ${cons(1).mean_spearman.toFixed(2)} for h = 1 (range ${cons(1).min.toFixed(2).replace("-", "−")} to ${cons(1).max.toFixed(2)}) and ${cons(7).mean_spearman.toFixed(2)} for h = 7. A permutation test rejects the RQ3 null hypothesis that rankings are unrelated (${L.pEq(ROB[1].importance_perm.p)} and ${L.pEq(ROB[7].importance_perm.p)}), but the agreement is weak, and at seven days close to none: features that help for one stock often do not help for another.`);
-const figImp = figure(path.join(FIG, "fig_importance.png"), "Permutation importance of the eight most important features (increase in log-loss when the feature is shuffled, final two years of data).");
+B.push(h2("RQ3: Important Features"));
+P(`For the next day, the most important features were ${and(top(1))} (Fig. ${figNext()}). For seven days they were ${and(top(7))}. The effect of every feature is very small, as expected from the weak accuracy. I also ranked the features for each stock separately and compared the rankings. The average Spearman correlation between two stocks was ${cons(1).mean_spearman.toFixed(2)} for the next day and only ${cons(7).mean_spearman.toFixed(2)} for seven days. This is more than chance alone would give (${L.pEq(ROB[1].importance_perm.p)} and ${L.pEq(ROB[7].importance_perm.p)}), but a feature that helps with one stock often does not help with another.`);
+const figImp = figure(path.join(FIG, "fig_importance.png"), "Eight most important features for each horizon, measured by the increase in log-loss when the feature is shuffled.");
 
-B.push(h2("RQ4: Sectors, Stocks and Periods"));
-P(`Sector averages differed, but shuffling sector labels among the twelve stocks produced differences as large by luck alone (permutation ${L.pEq(ROB[1].sector_perm.p)} for h = 1 and ${L.pEq(ROB[7].sector_perm.p)} for h = 7), so the RQ4 null hypothesis cannot be rejected for sectors. After Benjamini-Hochberg correction, the ensemble was significantly better than its baseline for ${listOr(sigStocks(1, 1), "no stock")} at h = 1 and for ${listOr(sigStocks(7, 1), "no stock")} at h = 7, and significantly worse for ${listOr([...sigStocks(1, -1), ...sigStocks(7, -1)], "no stock")} (Fig. ${figNext()}): one success in 24 comparisons, which should be confirmed on new data before it is believed. Over time (Fig. ${figNext() + 1}) the ensemble beat its baseline in ${yrsBeat(1)} of ${year[1].length} test years for h = 1 and ${yrsBeat(7)} of ${year[7].length} for h = 7, with no lasting advantage. Single years hold too few independent blocks to be tested formally, so they are described only.`);
-const figStock = figure(path.join(FIG, "fig_per_stock.png"), "Ensemble accuracy minus best-baseline accuracy per stock, in percentage points. Green: significantly better; red: significantly worse; grey: not significant (Benjamini-Hochberg adjusted, α = 0.05).");
-const figYear = figure(path.join(FIG, "fig_by_year.png"), "Accuracy by test year with 95% confidence band, compared with the best baseline.");
+B.push(h2("RQ4: Sectors, Stocks and Years"));
+P(`The sectors had slightly different accuracies, but differences of this size also appear when the sector names are shuffled at random (${L.pEq(ROB[1].sector_perm.p)} and ${L.pEq(ROB[7].sector_perm.p)}). Among the single stocks, only ${listOr(sigStocks(1, 1), "no stock")} beat its baseline after the correction, and only for the next day (Fig. ${figNext()}). That is one success in 24 comparisons, and I would not trust it before it is repeated on new data. The ensemble was ahead of its baseline in ${yrsBeat(1)} of ${year[1].length} years for the next day and in ${yrsBeat(7)} of ${year[7].length} for seven days (Fig. ${figNext() + 1}), with no period of steady success.`);
+const figStock = figure(path.join(FIG, "fig_per_stock.png"), "Accuracy of the ensemble minus that of the best baseline for each stock, in percentage points. Green is significant after correction and grey is not.");
+const figYear = figure(path.join(FIG, "fig_by_year.png"), "Accuracy in each test year with a 95% confidence band, next to the best baseline.");
 
 B.push(...figLeak, ...figImp);
-B.push(h2("Calibration and Price Range"));
-P(`About ${pct(calRange(1), 0)} of next-day probabilities fell between 0.4 and 0.6 (Fig. ${figNext()}), so the model is rarely confident. Given its accuracy, that is appropriate. The ±1σ range shown in the dashboard contained the real price ${pct(cover(1))} (h = 1) and ${pct(cover(7))} (h = 7) of the time, against a nominal 68.3%, so the displayed uncertainty is realistic. This range replaced an earlier price "target" formula whose constants had never been tested.`);
-const figCal = figure(path.join(FIG, "fig_calibration.png"), "Calibration: predicted probability of a rise against the observed share of rises (bins with at least 100 predictions).");
+B.push(h2("Probabilities and Price Range"));
+P(`Around ${pct(calRange(1), 0)} of the next-day probabilities were between 0.4 and 0.6 (Fig. ${figNext()}), so the model hardly ever claims to be sure. With this accuracy, it should not. The price range in the dashboard is one standard deviation wide on each side, which should contain the real price about 68% of the time. In testing it did so in ${pct(cover(1))} of cases for the next day and ${pct(cover(7))} for seven days.`);
+const figCal = figure(path.join(FIG, "fig_calibration.png"), "Predicted probability of a rise and the share of rises that followed, for groups with at least 100 predictions.");
 
-B.push(h2("Trading Costs: Accuracy Is Not Profit"));
-P(`The next-day walk-forward predictions were replayed as a simple rule: hold a stock when the forecast is UP, otherwise hold cash, with capital spread equally over the stocks (Fig. ${figNext()}). With free trading the ensemble returned ${yr("0.0", "model")} a year against ${yr("0.0", "buy_hold")} for buy and hold, a difference in mean daily return that is not significant (${L.pEq(bt("0.0", "model_vs_buy_hold").p_value)}). However, it trades each stock about ${BT.model_trades_per_year.toFixed(0)} times a year. At an assumed 0.15% per trade it returned ${yr("0.0015", "model")} against ${yr("0.0015", "buy_hold")}, significantly worse (${L.pEq(bt("0.0015", "model_vs_buy_hold").p_value)}), and its mean daily return falls below buy and hold once a trade costs more than about ${(BT.model_break_even * 100).toFixed(3)}%. So the next-day signal exists, but it is too weak to cover the cost of trading on it. The test is generous to the model, because it trades at the same closing price used for the forecast, and all returns are flattered by survivorship.`);
+B.push(h2("Trading Results and Costs"));
+P(`The next-day forecasts were replayed as a simple strategy that holds a stock after an UP forecast and holds cash otherwise (Fig. ${figNext()}). Without trading costs it returned ${yr("0.0", "model").slice(1)} a year, against ${yr("0.0", "buy_hold").slice(1)} for buying all the stocks and keeping them, which is not a significant difference in daily returns (${L.pEq(bt("0.0", "model_vs_buy_hold").p_value)}). The strategy trades each stock about ${BT.model_trades_per_year.toFixed(0)} times a year, however. With an assumed cost of 0.15% per trade the return fell to ${yr("0.0015", "model").slice(1)}, far below buying and keeping (${L.pEq(bt("0.0015", "model_vs_buy_hold").p_value)}). Even this is generous, because the strategy buys at the same closing price that was used to make the forecast.`);
 B.push(...figStock, ...figYear, ...figCal);
-B.push(...figure(path.join(FIG, "fig_backtest.png"), "Growth of 100 following next-day forecasts, without and with trading costs (2013–2026)."));
+B.push(...figure(path.join(FIG, "fig_backtest.png"), "Growth of Rs. 100 when the next-day forecasts are followed, without costs and with a cost of 0.15% per trade (2013–2026)."));
 
-B.push(h2("Can Tuning Improve the Model?"));
-P(`After the main results, 42 model settings per horizon, including market-wide features and an LSTM, were tuned on 2010–2019 only and tested once on 2020–2026 (Table ${tabNext()}). The best next-day model reached ${tun("tuned_best").acc}, ${tun("tuned_best").gain.slice(1)} points above the unchanged ensemble (${L.pEq(tun("tuned_best").r.vs_current_p)}), and it still earned less than buy and hold at a 0.15% trading cost. On these later years the unchanged ensemble was ahead of persistence (${L.pEq(tun("current").r.vs_persistence_p)}, not corrected for multiple tests), but this advantage does not hold over the full test period. Seven-day accuracy did not improve significantly. The deployed model was therefore not changed.`);
-B.push(...tableCaption("Tuning Experiment: Next-Day Accuracy, 2020–2026"));
-B.push(table([["Model", "Accuracy (95% CI)", "Gain (pts)"], ...[["tuned_best", "Best tuned (random forest)"], ["tuned_ensemble", "Tuned ensemble"], ["current", "**Current ensemble**"],
-  ["lstm", "LSTM"], ["persistence", "Baseline: persistence"]].map(([k, n]) => [n, `${tun(k).acc} (${pp(tun(k).r.ci_low)}–${pp(tun(k).r.ci_high)})`, k === "current" ? "-" : tun(k).gain])], [1900, 1600, 1500]));
-B.push(h2("Is the Model Right More Often When Confident?"));
-P("Accuracy rose with confidence, from 50.4% in the least confident fifth of next-day predictions to 53.4% in the most confident fifth. Answering only on confident days, with the cut-off chosen on 2013–2019, gave 53.3% on 2020–2026 against 52.4% for the simple rule on the same days (p = 0.064 after correcting for four tests). This is suggestive but not proven, so the dashboard shows the confidence record without claiming an advantage.");
-B.push(h2("Comparison and Audit of the First Version"));
-P(`This study's accuracy is lower than the 78–85% reported by Raza and Akhtar [22] and the 58% of Akhter and Raza [21]. It agrees better with Fischer and Krauss [7], who found almost no profit after costs in the years after 2010. The PSX studies predict the index and this one predicts single stocks, so the figures are not directly comparable. Given the leakage experiment and market-efficiency theory [1], [2], accuracy far above 55% for daily direction should be examined carefully before it is believed. Before the final evaluation, the project's first version, which reported 56.3%, was audited and four faults were logged: (1) it was tested on one stock and 206 rows, giving a 95% interval of about 49.5% to 63.1%, too wide to separate from its 52.9% baseline; (2) its decision threshold was chosen on those same test rows; (3) its 7- and 90-day models scored below their baselines (47.5% vs. 52.9% and 59.7% vs. 64.9%); and (4) a baseline was stored in percent but displayed as if it were a fraction, a units mismatch of the Mars Climate Orbiter kind [26]. Its train/test split itself was correct. All four faults were fixed and recorded in the decision log.`);
+B.push(h2("Attempts to Improve the Model"));
+P(`After the main results I tried to raise the accuracy. For each horizon, 42 model settings were compared on data up to 2019, including an LSTM and features for the whole market. The chosen ones were then tested once on 2020–2026 (Table ${tabNext()}). The best reached ${tun("tuned_best").acc} for the next day. That is ${tun("tuned_best").gain.slice(1)} points more than the current ensemble, but the gain may be luck (${L.pEq(tun("tuned_best").r.vs_current_p)}), so the current model was kept. In these later years the current ensemble was ahead of persistence (${L.pEq(tun("current").r.vs_persistence_p)}, without correction for several tests). Over the full period from 2013 it was not.`);
+B.push(...tableCaption("Next-Day Accuracy After Tuning, 2020–2026"));
+B.push(table([["Model", "Accuracy (95% CI)", "Gain (points)"], ...[["tuned_best", "Best tuned (random forest)"], ["tuned_ensemble", "Tuned ensemble"], ["current", "**Current ensemble**"],
+  ["lstm", "LSTM"], ["persistence", "Baseline: persistence"]].map(([k, n]) => [n, `${tun(k).acc} (${pp(tun(k).r.ci_low)}–${pp(tun(k).r.ci_high)})`, k === "current" ? "–" : tun(k).gain])], [1900, 1600, 1500]));
+P("The model was also right more often when its probability was further from 0.5. Accuracy was 53.4% in the most confident fifth of next-day predictions and 50.4% in the least confident fifth. I then tested a rule that answers only on confident days, with the limit chosen on data up to 2019. From 2020 it was right 53.3% of the time against 52.4% for the simple rule. After correction for four tests this is not significant (p = 0.064). The dashboard shows this record to the user but makes no claim about it.", { before: 120 });
+B.push(h2("Comparison With Existing Studies"));
+P("The accuracy here is lower than the 58% of Akhter and Raza [21] and far lower than the 78% to 85% of Raza and Akhtar [22]. Both studies predict the index, while this one predicts single stocks, so the numbers cannot be compared directly. The result is closer to Fischer and Krauss [7], whose profit after costs disappeared after 2010, and it fits the theory of Fama [1]. From the leakage experiment I would treat any daily accuracy far above 55% with caution until the test method is known.");
+B.push(h2("Errors in the First Version"));
+P("The first version of this project reported 56.3%. Before the final evaluation I checked how that number was made and found four faults. It came from one stock and 206 days, so the true value could be anywhere between about 49.5% and 63.1%. The decision threshold had been chosen on the same 206 days. The 7-day and 90-day models were worse than their baselines (47.5% against 52.9%, and 59.7% against 64.9%). Finally, one baseline was stored as a percentage and then multiplied by 100 again on the screen, which is a small unit error of the Mars Climate Orbiter type. All four were corrected.");
 
 // V. PROFESSIONAL PRACTICE --------------------------------------------------
-B.push(h1("Professional Practice Integration"));
-P(`Table ${tabNext()} lists how each professional responsibility from the course was applied and where the evidence is kept.`);
-B.push(h2("Software Engineering Process"));
-P("The four activities of the software process [27] were followed: specification (the proposal and fixed research questions), development (the package and pipeline), validation (unit tests and walk-forward evaluation) and evolution (the monitoring plan and quarterly retraining). The software attributes were prioritised as dependability first, because a wrong forecast can cost users money, then maintainability, through one configuration file, docstrings and a single reproducible command.");
-B.push(h2("Ethical Judgment"));
-P("An ethical dilemma arose: the first dashboard drew BUY and SELL arrows and showed pattern success rates as if they applied to PSX. These features made the tool more attractive but could mislead an investor. Following the ACM Code's principles on avoiding harm and stating limitations [18], [19], the arrows were removed, the rates were relabelled as literature figures for US stocks [23], [24], and model-weight sliders were removed because they changed the model while the screen still showed the original model's accuracy.");
-B.push(...tableCaption("Professional Practices Applied"));
-B.push(table([
-  ["Practice", "What was done", "Evidence"],
-  ["Legal compliance", "Public data only; provider terms respected (no redistribution); no unauthorised access (PECA 2016 [25])", "Data protocol, .gitignore"],
-  ["Privacy", "No personal data collected at any step", "Data inventory"],
-  ["Integrity", "Seven logged cleaning rules; outliers flagged, not deleted", "cleaning_log.csv"],
-  ["Avoiding bias", "Null hypotheses fixed in advance; all results reported, including failures", "Decision log"],
-  ["Competence", "Methods the author can explain; unexplained LSTM dropped", "Model card"],
-  ["Accountability", "Versioned models, audit log, rollback plan, Git history", "Monitoring plan"],
-  ["Truthful communication", "Baseline and CI beside every prediction; no BUY/SELL wording", "Dashboard"],
-  ["Intellectual property", "Open-source libraries credited; MIT licence; all sources cited", "LICENSE, references"],
-  ["Warranty and liability", "\"As is\" licence plus a not-advice notice; limits stated, since a licence alone does not remove moral responsibility", "LICENSE, dashboard"],
-], [1150, 2300, 1150], { size: 14 }));
-B.push(h2("Correcting Errors"));
-P("Integrity also applied to this work's own audit. An early draft said the first version leaked data through shuffling; rereading the notebook showed that only training rows were shuffled, after a correct time split, so the claim was withdrawn. The same review replaced McNemar's test, which had overstated one result. A later backtest exposed the share-split errors described in Section III-C; the data was repaired and every result recomputed, which lowered the reported accuracy slightly. All corrections are in the decision log.");
-B.push(h2("Documentation"));
-P("Following [14], [15], [16], the project includes a model card, a datasheet-style data protocol, a decision log, an ethics checklist, a risk register, a monitoring plan, a requirements specification, a design document, a test report and a user guide. Software, as the course defines it, is programs together with configuration, system documentation and user documentation, and all four are delivered.");
+B.push(h1("Professional Practice"));
+B.push(h2("Duties Applied in the Project"));
+P(`Table ${tabNext()} lists the duties from the course and where each one can be checked in the repository. The legal side was simple here. The data is public and contains nothing personal, and no login or access limit was bypassed to collect it. Unauthorized access to data is an offence under the Prevention of Electronic Crimes Act (PECA) [25].`);
+const tabPractice = [...tableCaption("Professional Duties and Evidence"), table([
+  ["Duty", "What was done", "Evidence"],
+  ["Legal compliance", "Public data only, provider terms respected", "Data protocol"],
+  ["Privacy", "No personal data collected", "Data inventory"],
+  ["Integrity", "Cleaning rules logged, outliers marked and not deleted", "Cleaning log"],
+  ["Avoiding bias", "Hypotheses written first, weak results reported", "Decision log"],
+  ["Competence", "Only methods the author can explain", "Model card"],
+  ["Accountability", "Versioned models, stored predictions, rollback plan", "Monitoring plan"],
+  ["Truthful communication", "Tested accuracy beside every forecast", "Dashboard"],
+  ["Intellectual property", "Sources cited, MIT licence", "Licence file"],
+  ["Liability", "\"As is\" licence and a clear notice that this is not advice", "Licence, dashboard"],
+], [1250, 2400, 1150])];
+B.push(h2("An Ethical Decision"));
+P("The first dashboard drew BUY and SELL arrows on the price chart. It also printed success rates for chart patterns as if they had been measured on the PSX, although they came from books about other markets [23], [24]. Both features looked impressive, but there was no evidence behind them and a user could have lost money. The ACM Code asks its members to avoid harm and to be honest about limits [18], so the arrows were removed and the rates were labelled with their source. I also removed sliders that let the user change the model weights, because the screen kept showing the accuracy of the original model.");
+B.push(h2("Correction of Errors"));
+P("Some mistakes were made during the audit itself. An early note said that the first version had leaked future data by shuffling. When the notebook was read again, the split had been made by date and only the training rows were shuffled, so the claim was withdrawn. McNemar's test was used at first and called the seven-day model significantly worse than its baseline. The test ignores that the labels overlap, and with the block bootstrap the difference was no longer significant. After the share-split errors were repaired, every result was calculated again and the next-day accuracy went from 52.0% to 51.8%. These changes are all in the decision log.");
+B.push(...tabPractice);
+B.push(h2("Software Process and Documents"));
+P("The work followed the four activities described by Sommerville [27]. The proposal and a requirements document are the specification, the Python package is the development, the automated tests and walk-forward testing are the validation, and the monitoring plan covers evolution. Dependability was given priority, because a wrong forecast can cost a user money. The repository also contains a model card [14], a data protocol based on the idea of datasheets [15], an ethics checklist, a risk register and a user guide.");
 
 // VI. CONCLUSION ------------------------------------------------------------
 B.push(h1("Conclusion"));
-B.push(h2("Findings"));
-P(`On ${nStocks} PSX stocks over ${WF(1).test_period[0].slice(0, 4)}–${WF(1).test_period[1].slice(0, 4)}, an ensemble of technical-indicator models reached ${pct(WF(1).accuracy)} for the next day and ${pct(WF(7).accuracy)} for seven days, and was not significantly better than a simple rule at either horizon. The small next-day signal did not survive trading costs. Random splitting inflated accuracy by ${pp(leakGap(1))} to ${pp(leakGap(7))} points. No sector was reliably easier to predict, and important features were only weakly shared across stocks. Changing the test method moved accuracy by several points, much more than changing the model did, so the test method should be checked first when reading any stock-prediction claim.`);
+B.push(h2("Summary of Findings"));
+P(`With past prices and volume alone, the ensemble predicted the next-day direction of ${nStocks} PSX stocks correctly ${pct(WF(1).accuracy)} of the time and the seven-day direction ${pct(WF(7).accuracy)} of the time. It did not beat a simple rule, and its small next-day signal was lost to trading costs. A random split added between ${pp(leakGap(1))} and ${pp(leakGap(7))} points that were not real. No sector was clearly easier to predict. For this data, the way of testing changed the reported accuracy more than the choice of model did.`);
 B.push(h2("Limitations"));
-P("One free data source was used, and its prices were not independently checked against the exchange's own records. All stocks still trade today (survivorship bias). Trading costs were tested with one simple rule and an assumed rate, not actual broker fees and taxes. The split repair was added after results were first seen, although it follows the exchange's price limit and not model performance. Test rows are not independent; the block bootstrap allows for this, but *p*-values remain approximate. Only price-based features were used.");
-B.push(h2("Future Work"));
-P("The next steps are to add news and macroeconomic features, to include more stocks and delisted ones, and to run the monitoring plan for a full quarter and compare live accuracy with the walk-forward estimate.");
+P("The prices come from one free source and were not checked against the records of the exchange. All the stocks are still listed today, so companies that failed are missing from the data. The trading cost is an assumed rate and not a real broker fee. The repair of the split errors was added after the first results had been seen, although it depends on the price limit of the exchange and not on the accuracy. The models know nothing about news or the economy.");
+B.push(h2("Recommendations for Future Research"));
+P("News, the dollar rate and oil prices should be added first, because past prices alone appear to say very little. Delisted companies should be included if their data can be found. The stored live predictions should also be checked after a full quarter to see whether the accuracy in real use matches the tested accuracy.");
 
 B.push(h1plain("Acknowledgment"));
-P("The author thanks the course instructor, Sir Arbab Waseem Abbas, for guidance. An AI assistant (Claude, Anthropic) was used to help restructure the code, run the evaluation and draft parts of this report; the author reviewed, verified and takes responsibility for all content, in line with the course's academic integrity policy.");
+P("I thank my course instructor, Dr. Arbab Waseem Abbas, for guidance during this project. An artificial intelligence (AI) assistant, Claude by Anthropic, was also used. It helped to write and restructure the code, to run the evaluation, to prepare figures, and to draft and edit the text in all sections of this report. I reviewed the content and take full responsibility for it.");
 
 // REFERENCES ----------------------------------------------------------------
 const REFS = [
