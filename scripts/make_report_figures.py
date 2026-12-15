@@ -221,5 +221,29 @@ axes[0].set_ylabel("Growth of 100 (log scale)")
 axes[0].legend(frameon=False, loc="upper left")
 save(fig, "fig_backtest.png")
 
+# Walk-forward scheme: the training window grows, a purge gap, then one quarter of testing
+fig, ax = plt.subplots(figsize=(3.4, 1.35))
+for i in range(4):
+    y, train = 3 - i, 3.0 + i
+    for x, w, fc in [(0, train, BLUE), (train, 0.25, RED), (train + 0.25, 0.75, GOLD)]:
+        ax.add_patch(plt.Rectangle((x, y), w, 0.62, fc=fc, ec="white", lw=0.5))
+    ax.text(train / 2, y + 0.3, "Train (all earlier dates)", ha="center", va="center", color="white", fontsize=6.3)
+    ax.text(train + 0.625, y + 0.3, "Test", ha="center", va="center", fontsize=6.3)
+    ax.text(-0.1, y + 0.3, f"Fold {i + 1}", ha="right", va="center", fontsize=6.5)
+ax.annotate("", xy=(7.0, -0.2), xytext=(0, -0.2), arrowprops=dict(arrowstyle="->", lw=0.6))
+ax.text(3.5, -0.62, "Time", ha="center", fontsize=6.5)
+ax.annotate(
+    "purged days",
+    xy=(3.125, 3.62),
+    xytext=(4.6, 3.95),
+    fontsize=6.3,
+    va="center",
+    arrowprops=dict(arrowstyle="->", lw=0.5),
+)
+ax.set_xlim(-0.8, 7.1)
+ax.set_ylim(-0.75, 4.2)
+ax.axis("off")
+save(fig, "fig_walkforward.png")
+
 print("Figures written to", OUT)
 print(json.dumps({f.name: f.stat().st_size for f in OUT.glob("*.png")}, indent=1))

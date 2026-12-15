@@ -172,9 +172,9 @@ bigStat(s, 0.6, 1.5, 3.9, 2.4, pct(WF(1).accuracy), "My model was right for the 
 bigStat(s, 4.7, 1.5, 3.9, 2.4, pct(WF(1).baseline_accuracy), "The simple rule was right", C.accent4);
 bigStat(s, 8.8, 1.5, 3.9, 2.4, "50%", "Tossing a coin", C.accent4);
 rows(s, [["Answer: almost no better than the simple rule.", "Past prices alone give only a tiny signal."],
-  ["Testing the wrong way adds up to 3 fake points.", "That is how others get \"high\" accuracy."],
+  ["Testing the wrong way adds up to 3 fake points.", "It can make a weak model look good."],
   [`Money: about ${yr("0.0015", "model")}% a year with the model, ${yr("0.0015", "buy_hold")}% just holding.`, "Trading costs eat the gain."]], 4.15, 0.9);
-s.addNotes("(40 seconds) What did I find? My model was right about 52 percent of the time. The simple rule was also about 52. A coin is 50. So it is almost no better than the simple rule. Testing the wrong way adds about 3 fake points, that is how others get high numbers. And following it would earn less than just holding the shares.");
+s.addNotes("(40 seconds) What did I find? My model was right about 52 percent of the time. The simple rule was also about 52. A coin is 50. So it is almost no better than the simple rule. Testing the wrong way adds up to 3 fake points, so a weak model can look good. And following it would earn less than just holding the shares.");
 
 // 9. Professional practices ----------------------------------------------------------
 s = slide("CONTENT", "Professional practice");

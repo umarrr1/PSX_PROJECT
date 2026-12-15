@@ -40,9 +40,12 @@ const pEq = p => (p < 0.001 ? "p < 0.001" : `p = ${p.toFixed(3)}`);   // "p = 0.
 
 // ------------------------------------------------------------------ text
 const FONT = "Times New Roman";
+// Optional settings used by the IEEE report only: a text filter (citations, quotes)
+// and unshaded tables. Other documents keep the defaults.
+const style = { filter: t => t, shade: true };
 // Inline markup: **bold**, *italic*, [n] citations stay as text.
 function runs(text, base = {}) {
-  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).filter(Boolean);
+  const parts = style.filter(text).split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).filter(Boolean);
   return parts.map(p => {
     if (p.startsWith("**")) return new TextRun({ text: p.slice(2, -2), bold: true, font: FONT, ...base });
     if (p.startsWith("*")) return new TextRun({ text: p.slice(1, -1), italics: true, font: FONT, ...base });
@@ -114,7 +117,7 @@ function table(rows, widths, opts = {}) {
       children: r.map((c, j) => new TableCell({
         width: { size: widths[j], type: WidthType.DXA },
         margins: { top: 20, bottom: 20, left: 50, right: 50 },
-        shading: i === 0 ? { fill: "E7EAF0", type: ShadingType.CLEAR, color: "auto" } : undefined,
+        shading: i === 0 && style.shade ? { fill: "E7EAF0", type: ShadingType.CLEAR, color: "auto" } : undefined,
         borders: { top: i <= 1 ? thin : none, bottom: i === 0 || i === rows.length - 1 ? thin : none,
                    left: none, right: none },
         children: [new Paragraph({
@@ -146,5 +149,5 @@ function figure(file, caption, widthIn = 3.4) {
 const figNext = () => figN + 1;
 const tabNext = () => ROMAN[tableN];
 
-module.exports = { ROOT, REP, ART, csv, meta, pct, pp, fmtP, pEq, FONT, runs, para, h1, h1plain, h2,
+module.exports = { style, ROOT, REP, ART, csv, meta, pct, pp, fmtP, pEq, FONT, runs, para, h1, h1plain, h2,
                    tableCaption, table, figure, figNext, tabNext, AlignmentType };
