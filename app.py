@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import json
 import time
-from datetime import date
+from datetime import datetime
 
 import joblib
 import numpy as np
@@ -56,14 +56,21 @@ def load_artifacts() -> dict:
     return out
 
 
-@st.cache_data(ttl=3600, show_spinner=False)
+@st.cache_data(ttl=900, show_spinner=False)
 def _live_prices(ticker: str, days: int) -> pd.DataFrame:
-    """Live prices, cached for one hour. Raises when empty so that a failed
-    download is never cached."""
+    """Live prices, cached for 15 minutes. Raises when empty so that a failed
+    download is never cached. The download time is kept in df.attrs."""
     df = data.fetch_recent(ticker, days=days)
     if df.empty:
         raise LookupError("no data returned")
+    df.attrs["fetched_at"] = datetime.now()
     return df
+
+
+def refresh_prices() -> None:
+    """Forget cached prices and any recent failure, so the next load downloads again."""
+    _live_prices.clear()
+    _source_status()["retry_at"] = 0.0
 
 
 @st.cache_resource
@@ -1042,6 +1049,8 @@ def page_stock(arts: dict) -> None:
         choice = st.selectbox("Select stock", list(labels), key="stock_choice")
         custom = st.text_input("Custom ticker (not evaluated)", placeholder="e.g. TRG.KA")
         chart_days = st.slider("Chart history (trading days)", 30, 400, 180, 30)
+        if st.button("🔄 Refresh live prices", width="stretch"):
+            refresh_prices()
     ticker = custom.strip().upper() if custom.strip() else labels[choice]
     name = ticker.replace(".KA", "")
 
@@ -1063,7 +1072,7 @@ def page_stock(arts: dict) -> None:
     year = feats["Close"].tail(252)
     lo52, hi52 = float(year.min()), float(year.max())
     data_badge = (
-        ui.badge(f"Live · {date.today():%d %b %Y}", "good")
+        ui.badge(f"Live · last close {feats.index[-1]:%d %b %Y}", "good")
         if is_live
         else ui.badge(f"Saved prices to {feats.index[-1]:%d %b %Y}", "warn")
     )
@@ -1094,7 +1103,16 @@ def page_stock(arts: dict) -> None:
 
     if ticker not in config.STOCKS:
         st.warning(f"{ticker} is not one of the 12 evaluated stocks. The accuracy figures shown do not apply to it.")
-    if not is_live:
+    if is_live:
+        fetched = prices.attrs.get("fetched_at", datetime.now())
+        ui.callout(
+            f"<b>Live data.</b> Prices downloaded from Yahoo Finance at {fetched:%H:%M} on {fetched:%d %b %Y}. "
+            f"Latest trading day available: <b>{feats.index[-1]:%d %b %Y}</b>. The forecast below uses these "
+            "prices. Yahoo's PSX prices can be 1 to 3 trading days behind the exchange.",
+            "good",
+            "🟢",
+        )
+    else:
         ui.callout(
             f"<b>Offline mode.</b> Live prices could not be reached, so saved data up to "
             f"{feats.index[-1]:%d %b %Y} is shown.",

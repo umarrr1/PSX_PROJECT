@@ -130,7 +130,9 @@ Three models each give a probability of a rise. Their **weighted average** is th
 
 ## 10. The dashboard (app)
 
-Built with Streamlit. Start it with `Start_PSX_Insight.bat`, then it opens at http://localhost:8501. If there is no internet it uses saved prices and says so.
+Built with Streamlit. Start it with `Start_PSX_Insight.bat`, then it opens at http://localhost:8501.
+
+**Live data:** every time you open a stock, the app downloads the newest prices from Yahoo Finance (kept for 15 minutes, or press **Refresh live prices** in the sidebar). A green "Live" message shows the download time and the latest trading day. The forecast is made from these new prices; the trained model itself stays fixed, so its tested accuracy still applies. Yahoo's PSX prices can be 1 to 3 trading days behind the exchange. If there is no internet, it uses saved prices and says so.
 
 | Page | What it does |
 | --- | --- |
