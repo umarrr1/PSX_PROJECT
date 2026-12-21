@@ -77,7 +77,7 @@ The full check of every past prediction is in `docs/PREDICTION_AUDIT.md`.
 | `tests/` | Unit tests (look-ahead, leakage, cleaning, statistics, audit log) and tests that run the dashboard |
 | `artifacts/` | Trained models (`model_h1`, `model_h7`) and their metadata |
 | `reports/` | Evaluation tables (CSV), `summary.json`, `cleaning_log.csv`, `figures/` |
-| `docs/` | Model card, data protocol, decision log, ethics checklist, risk register, monitoring plan, requirements, design, test report, user guide, viva guide, course mapping, prediction audit, tuning experiment, screenshots |
+| `docs/` | Model card, data protocol, decision log, ethics checklist, risk register, monitoring plan, requirements, design, test report, user guide, viva guide, weekly progress report, course mapping, prediction audit, tuning experiment, screenshots |
 | `pyproject.toml` | Project details and the lint settings |
 | `report/` | Final report, progress report, slides, and the scripts that build them |
 | `logs/prediction_log.csv` | Audit log of every prediction shown in the app |

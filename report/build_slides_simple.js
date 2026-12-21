@@ -18,7 +18,7 @@ pres.title = "PSX Insight";
 pres.author = "Umar Qasim";
 
 let n = 0;
-function slide(title, points, notes) {
+function slide(title, points, notes, opt = {}) {
   const s = pres.addSlide();
   n += 1;
   s.addText(title, { x: 0.7, y: 0.45, w: 11.9, h: 0.9, fontFace: FONT, fontSize: 36, bold: true, color: "000000", margin: 0, isTextBox: true });
@@ -26,7 +26,7 @@ function slide(title, points, notes) {
     s.addText(points.map((p, i) => {
       const sub = p.startsWith("- ");
       return { text: sub ? p.slice(2) : p, options: { bullet: sub ? { indent: 22 } : true, indentLevel: sub ? 1 : 0,
-        fontSize: sub ? 20 : 24, breakLine: i < points.length - 1, paraSpaceAfter: 10 } };
+        fontSize: sub ? 20 : (opt.size || 24), breakLine: i < points.length - 1, paraSpaceAfter: opt.gap ?? 10 } };
     }), { x: 0.7, y: 1.6, w: 11.9, h: 5.2, fontFace: FONT, color: "000000", valign: "top", margin: 0, isTextBox: true });
   }
   if (n > 1) s.addText(String(n), { x: 12.2, y: 6.9, w: 0.6, h: 0.35, fontFace: FONT, fontSize: 12, color: "555555", align: "right", margin: 0, isTextBox: true });
@@ -51,8 +51,8 @@ function slide(title, points, notes) {
 // 2. Contents
 slide("Contents", [
   "Introduction", "Abstract", "Problem Statement", "Objectives", "Why I Made This Model",
-  "How It Works", "Why It Is Better", "Results", "Link With Professional Practices", "Conclusion",
-], "These are the parts of my presentation. I will go through them step by step.");
+  "How It Works", "Weekly Progress", "Why It Is Better", "Results", "Link With Professional Practices", "Conclusion",
+], "These are the parts of my presentation. I will go through them step by step.", { size: 22, gap: 4 });
 
 // 3. Introduction
 slide("Introduction", [
@@ -113,6 +113,24 @@ slide("How It Works", [
   "Step 5: Test on days the model has never seen",
   "Step 6: Show the result in a dashboard",
 ], "These are my steps. I download prices, clean them, make 17 inputs from the past, and three models vote. Then I test only on future days that the model has not seen. The result is shown in a Streamlit dashboard.");
+
+// Weekly progress (dates from the GitHub commit history; details in docs/WEEKLY_REPORT.md)
+{
+  const s = slide("Weekly Progress", null, "This table shows my work week by week. The dates come from my GitHub history. In August I made the first version. In December I checked it, found problems, and rebuilt it properly. The full weekly report is in docs/WEEKLY_REPORT.md on GitHub.");
+  const cell = (t, o = {}) => ({ text: t, options: { fontFace: FONT, fontSize: 15, color: "000000", valign: "middle", ...o } });
+  const head = t => cell(t, { bold: true, fill: { color: "E7E7E7" } });
+  const rows = [
+    [head("Week"), head("Dates"), head("What I did")],
+    ["1", "2 to 8 Aug", "Downloaded OGDC prices, made indicators and features"],
+    ["2", "9 to 15 Aug", "Trained LSTM, random forest and ensemble; first app (56.3%)"],
+    ["3", "7 to 13 Dec", "Checked the first version and found 4 problems; rebuilt for 12 stocks; fair testing; 34 tests"],
+    ["4", "14 to 20 Dec", "Live data in the app; IEEE final report; learning notes"],
+    ["5", "21 to 27 Dec", "Simple slides, clean-up, weekly report, final submission"],
+  ].map((r, i) => i === 0 ? r : r.map(t => cell(t)));
+  s.addTable(rows, { x: 0.7, y: 1.6, w: 11.9, colW: [1.1, 2.1, 8.7], border: { type: "solid", pt: 0.75, color: "808080" }, rowH: 0.55, margin: [4, 8, 4, 8] });
+  s.addText("No GitHub commits between 16 August and 6 December. Full details: docs/WEEKLY_REPORT.md on GitHub.",
+    { x: 0.7, y: 5.4, w: 11.9, h: 0.5, fontFace: FONT, fontSize: 14, italic: true, color: "404040", margin: 0, isTextBox: true });
+}
 
 // 9. Why better
 slide("Why It Is Better", [
