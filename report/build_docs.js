@@ -53,5 +53,4 @@ Packer.toBuffer(doc).then(b => { fs.writeFileSync(f, b); console.log("Wrote", f)
 }
 write(["VIVA_GUIDE.md"], "PSX Insight: viva guide", "PSX_Insight_Viva_Guide.docx");
 write(["SRS.md", "DESIGN.md", "TEST_REPORT.md", "USER_GUIDE.md"], "PSX Insight: project documentation", "PSX_Insight_Project_Documentation.docx");
-write(["PRESENTATION_PREP.md"], "PSX Insight: presentation prep", "PSX_Insight_Presentation_Prep.docx");
 write(["PROJECT_EXPLAINED.md"], "PSX Insight: the whole project, explained simply", "PSX_Insight_Project_Explained.docx");
