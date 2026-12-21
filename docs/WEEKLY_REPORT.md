@@ -129,4 +129,4 @@ This report shows what I did in each week of the project. It follows the 14-week
 * Made the slides and prepared for the viva.
 * Live prices in the dashboard show the time of the download.
 
-**Output:** `report/PSX_Insight_Final_Report.pdf`, `report/PSX_Insight_Presentation_Simple.pptx`
+**Output:** `report/submission/PSX_Insight_Final_Report.pdf`, `report/submission/PSX_Insight_Presentation.pptx`

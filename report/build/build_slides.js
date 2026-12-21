@@ -1,7 +1,7 @@
 // Build the SIMPLE presentation: plain white slides, black text, no template.
 // Order: Title, Contents, Introduction, Abstract, Problem, Objectives, Why this model,
 // How it works, Why it is better, Results, Professional practice, Conclusion, Questions.
-//   node report/build_slides_simple.js
+//   node report/build/build_slides.js
 const path = require("path");
 const pptxgen = require("pptxgenjs");
 const L = require("./lib");
@@ -176,5 +176,5 @@ slide("Conclusion", [
   s.addNotes("Thank you. I am happy to answer questions.");
 }
 
-const out = path.join(__dirname, "PSX_Insight_Presentation_Simple.pptx");
+const out = path.join(L.ROOT, "report", "submission", "PSX_Insight_Presentation.pptx");
 pres.writeFile({ fileName: out }).then(() => console.log("Wrote", out));

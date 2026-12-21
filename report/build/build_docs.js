@@ -1,4 +1,4 @@
-// Turn Markdown files in docs/ into printable Word documents.   node report/build_docs.js
+// Turn Markdown files in docs/ into printable Word documents.   node report/build/build_docs.js
 const fs = require("fs"), path = require("path");
 const { Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType, ShadingType, LevelFormat, AlignmentType, ImageRun } = require("docx");
 const L = require("./lib");
@@ -51,6 +51,6 @@ const doc = new Document({ creator: "Umar Qasim", title, styles: { default: { do
 const f = path.join(L.ROOT, "report", name);
 Packer.toBuffer(doc).then(b => { fs.writeFileSync(f, b); console.log("Wrote", f); });
 }
-write(["VIVA_GUIDE.md"], "PSX Insight: viva guide", "PSX_Insight_Viva_Guide.docx");
-write(["SRS.md", "DESIGN.md", "TEST_REPORT.md", "USER_GUIDE.md"], "PSX Insight: project documentation", "PSX_Insight_Project_Documentation.docx");
-write(["PROJECT_EXPLAINED.md"], "PSX Insight: the whole project, explained simply", "PSX_Insight_Project_Explained.docx");
+write(["VIVA_GUIDE.md"], "PSX Insight: viva guide", "study/PSX_Insight_Viva_Guide.docx");
+write(["SRS.md", "DESIGN.md", "TEST_REPORT.md", "USER_GUIDE.md"], "PSX Insight: project documentation", "records/PSX_Insight_Project_Documentation.docx");
+write(["PROJECT_EXPLAINED.md"], "PSX Insight: the whole project, explained simply", "study/PSX_Insight_Project_Explained.docx");

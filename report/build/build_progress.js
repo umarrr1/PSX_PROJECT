@@ -1,5 +1,5 @@
 // Build the progress report (.docx, single column, about 2 pages).
-//   node report/build_progress.js
+//   node report/build/build_progress.js
 const fs = require("fs");
 const path = require("path");
 const { Document, Packer, Paragraph, TextRun, AlignmentType, HeadingLevel } = require("docx");
@@ -77,5 +77,5 @@ const doc = new Document({
       run: { font: FONT, size: 26, bold: true }, paragraph: { spacing: { before: 200, after: 80 }, keepNext: true, outlineLevel: 0 } }] },
   sections: [{ properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1440, bottom: 1440, left: 1440, right: 1440 } } }, children }],
 });
-const out = path.join(L.ROOT, "report", "PSX_Insight_Progress_Report.docx");
+const out = path.join(L.ROOT, "report", "records", "PSX_Insight_Progress_Report.docx");
 Packer.toBuffer(doc).then(b => { fs.writeFileSync(out, b); console.log("Wrote", out); });

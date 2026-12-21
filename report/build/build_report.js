@@ -1,5 +1,5 @@
 // Build the final report (IEEE conference format, two columns) as a .docx.
-//   node report/build_report.js
+//   node report/build/build_report.js
 // Every number is read from the pipeline outputs (reports/, artifacts/).
 const fs = require("fs");
 const path = require("path");
@@ -376,5 +376,5 @@ const doc = new Document({
     { properties: { page, type: SectionType.CONTINUOUS, column: { count: 2, space: 239 } }, footers: { default: footer }, children: [] },
   ],
 });
-const out = path.join(L.ROOT, "report", "PSX_Insight_Final_Report.docx");
+const out = path.join(L.ROOT, "report", "submission", "PSX_Insight_Final_Report.docx");
 Packer.toBuffer(doc).then(buf => { fs.writeFileSync(out, buf); console.log("Wrote", out); });

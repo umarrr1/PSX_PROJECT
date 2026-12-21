@@ -73,13 +73,16 @@ The full check of every past prediction is in `docs/PREDICTION_AUDIT.md`.
 | --- | --- |
 | `psx_insight/` | The package: `data` (collection, cleaning), `features`, `models`, `evaluation`, `explain`, `patterns`, `monitoring`, `config` |
 | `scripts/run_pipeline.py` | One command that reproduces every number and figure in the report |
+| `scripts/` (others) | Backtest, prediction audit, robustness checks, tuning and 1-week experiments, figures |
 | `app.py` | Streamlit dashboard (display only; it does not train) |
 | `tests/` | Unit tests (look-ahead, leakage, cleaning, statistics, audit log) and tests that run the dashboard |
 | `artifacts/` | Trained models (`model_h1`, `model_h7`) and their metadata |
 | `reports/` | Evaluation tables (CSV), `summary.json`, `cleaning_log.csv`, `figures/` |
-| `docs/` | Model card, data protocol, decision log, ethics checklist, risk register, monitoring plan, requirements, design, test report, user guide, viva guide, weekly progress report, course mapping, prediction audit, tuning experiment, screenshots |
+| `docs/` | All project documents, grouped in [`docs/README.md`](docs/README.md): model card, decision log, ethics checklist, weekly report, viva guide and more |
 | `pyproject.toml` | Project details and the lint settings |
-| `report/` | Final report, progress report, slides, and the scripts that build them |
+| `report/submission/` | **The files to hand in:** final IEEE report (PDF and Word) and the presentation |
+| `report/study/`, `report/records/` | Study guides (project explained, viva guide) and other documents (progress report, documentation) |
+| `report/build/` | Scripts that build every document from the results (see [`report/README.md`](report/README.md)) |
 | `logs/prediction_log.csv` | Audit log of every prediction shown in the app |
 | `notebooks/` | Exploratory notebooks from the first project phases (historical record) |
 | `legacy/` | Files from the first version, kept for transparency (see `legacy/README.md`) |

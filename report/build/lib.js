@@ -8,7 +8,7 @@ const {
   BorderStyle, ShadingType, ImageRun, HeadingLevel,
 } = require("docx");
 
-const ROOT = path.resolve(__dirname, "..");
+const ROOT = path.resolve(__dirname, "..", "..");
 const REP = path.join(ROOT, "reports");
 const ART = path.join(ROOT, "artifacts");
 
