@@ -149,7 +149,8 @@ slide("Results", [
   "The model did not beat the simple rule",
   `With a wrong (random) test it looked better: ${pct(leak(1, "Random"))}`,
   "After trading costs, it would lose against just holding the shares",
-], "These are the real results. The model is about equal to the simple rule. When I tested it the wrong way, the number went up to over 53 percent, which is fake. This shows why fair testing is important.");
+  "I also tried a 1-week forecast: 50.3%, not better, so I kept the model",
+], "These are the real results. The model is about equal to the simple rule. When I tested it the wrong way, the number went up to over 53 percent, which is fake. This shows why fair testing is important. I also tried a one-week forecast, but it was only 50.3 percent, not better than the simple rule, so I kept my model.");
 
 // 11. Professional practice
 slide("Link With Professional Practices", [

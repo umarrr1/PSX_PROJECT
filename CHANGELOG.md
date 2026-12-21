@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.3 (2026-12-22): 1-week forecast experiment
+
+* Tested a 1-week (5 trading day) forecast with the same walk-forward test: 50.3% vs 51.0% for the best simple rule (p = 0.62). A weekly strategy earned +8.7% a year after costs vs +23.3% for buy-and-hold. Not better, so the deployed models are unchanged (decision 26).
+* Added `scripts/week_experiment.py`, `reports/week_experiment.json`, a paragraph in the final report and a line on the Results slide.
+* Added a weekly progress report (`docs/WEEKLY_REPORT.md`) and one plain presentation deck; older decks removed.
+
 ## 2.5.2 (2026-12-13): project housekeeping
 
 * Code formatted and checked with ruff (settings in `pyproject.toml`). Fixed the warnings it found: an unused import, unused loop variables, and over-long lines.

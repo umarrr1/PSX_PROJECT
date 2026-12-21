@@ -35,6 +35,7 @@ const BT = JSON.parse(fs.readFileSync(path.join(L.REP, "backtest.json"), "utf8")
 const bt = (c, n) => BT.by_cost[c][n];
 const yr = (c, n) => `${sgn(bt(c, n).annual)}%`;
 const AUD = JSON.parse(fs.readFileSync(path.join(L.REP, "audit", "audit.json"), "utf8"));
+const WEEK = JSON.parse(fs.readFileSync(path.join(L.REP, "week_experiment.json"), "utf8"));
 const TUN = csv("tuning/final_test.csv").filter(r => r.horizon === 1);
 const tun = k => { const r = TUN.find(x => x.model === k);
   return { r, acc: pct(r.accuracy), gain: k === "current" ? "" : sgn(r.vs_current_points / 100) }; };
@@ -268,7 +269,8 @@ P(`After the main results I tried to raise the accuracy. For each horizon, 42 mo
 B.push(...tableCaption("Next-Day Accuracy After Tuning, 2020–2026"));
 B.push(table([["Model", "Accuracy (95% CI)", "Gain (points)"], ...[["tuned_best", "Best tuned (random forest)"], ["tuned_ensemble", "Tuned ensemble"], ["current", "**Current ensemble**"],
   ["lstm", "LSTM"], ["persistence", "Baseline: persistence"]].map(([k, n]) => [n, `${tun(k).acc} (${pp(tun(k).r.ci_low)}–${pp(tun(k).r.ci_high)})`, k === "current" ? "–" : tun(k).gain])], [1900, 1600, 1500]));
-P("The model was also right more often when its probability was further from 0.5. Accuracy was 53.4% in the most confident fifth of next-day predictions and 50.4% in the least confident fifth. I then tested a rule that answers only on confident days, with the limit chosen on data up to 2019. From 2020 it was right 53.3% of the time against 52.4% for the simple rule. After correction for four tests this is not significant (p = 0.064). The dashboard shows this record to the user but makes no claim about it.", { before: 120 });
+P("The model was also right more often when its probability was further from 0.5. Accuracy was 53.4% in the most confident fifth of next-day predictions and 50.4% in the least confident fifth. I then tested a rule that answers only on confident days, with the limit chosen on data up to 2019. From 2020 it was right 53.3% of the time against 52.4% for the simple rule. After correction for four tests this is not significant (p = 0.064).", { before: 120 });
+P(`As an extra check, chosen after the main results, a one-week forecast of five trading days was tested the same way. It was right ${pct(WEEK.accuracy.model)} of the time against ${pct(WEEK.accuracy[WEEK.best_baseline])} for the most common direction (${L.pEq(WEEK.vs_best_baseline.p_value)}), and trading weekly earned ${(WEEK.backtest.model.net_annual * 100).toFixed(1)}% a year after costs, against ${(WEEK.backtest.buy_hold.net_annual * 100).toFixed(1)}% for buying and keeping, so the models were not changed.`);
 B.push(h2("Comparison With Existing Studies"));
 P("The accuracy here is lower than the 58% of Akhter and Raza [21] and far lower than the 78% to 85% of Raza and Akhtar [22]. Both studies predict the index, while this one predicts single stocks, so the numbers cannot be compared directly. The result is closer to Fischer and Krauss [7], whose profit after costs disappeared after 2010, and it fits the theory of Fama [1]. From the leakage experiment I would treat any daily accuracy far above 55% with caution until the test method is known.");
 B.push(h2("Errors in the First Version"));
@@ -290,11 +292,11 @@ const tabPractice = [...tableCaption("Professional Duties and Evidence"), table(
   ["Intellectual property", "Sources cited, MIT licence", "Licence file"],
   ["Liability", "\"As is\" licence and a clear notice that this is not advice", "Licence, dashboard"],
 ], [1250, 2400, 1150])];
+B.push(...tabPractice);
 B.push(h2("An Ethical Decision"));
 P("The first dashboard drew BUY and SELL arrows on the price chart. It also printed success rates for chart patterns as if they had been measured on the PSX, although they came from books about other markets [23], [24]. Both features looked impressive, but there was no evidence behind them and a user could have lost money. The ACM Code asks its members to avoid harm and to be honest about limits [18], so the arrows were removed and the rates were labelled with their source. I also removed sliders that let the user change the model weights, because the screen kept showing the accuracy of the original model.");
 B.push(h2("Correction of Errors"));
 P("Some mistakes were made during the audit itself. An early note said that the first version had leaked future data by shuffling. When the notebook was read again, the split had been made by date and only the training rows were shuffled, so the claim was withdrawn. McNemar's test was used at first and called the seven-day model significantly worse than its baseline. The test ignores that the labels overlap, and with the block bootstrap the difference was no longer significant. After the share-split errors were repaired, every result was calculated again and the next-day accuracy went from 52.0% to 51.8%. These changes are all in the decision log.");
-B.push(...tabPractice);
 B.push(h2("Software Process and Documents"));
 P("The work followed the four activities described by Sommerville [27]. The proposal and a requirements document are the specification, the Python package is the development, the automated tests and walk-forward testing are the validation, and the monitoring plan covers evolution. Dependability was given priority, because a wrong forecast can cost a user money. The repository also contains a model card [14], a data protocol based on the idea of datasheets [15], an ethics checklist, a risk register and a user guide.");
 
