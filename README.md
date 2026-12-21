@@ -108,7 +108,7 @@ GitHub Actions runs the lint check and the tests on every push. The dashboard
 tests need the local price files, which are not in git, so they are skipped there
 and run locally.
 
-There are two version numbers. The app version (`psx_insight.__version__`, 2.5.2) changes
+There are two version numbers. The app version (`psx_insight.__version__`, 2.5.3) changes
 with any code or document change. The model version (`2.2.0+data20261204`, shown in the
 app's sidebar) changes only when the models are retrained.
 

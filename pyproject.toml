@@ -1,6 +1,6 @@
 [project]
 name = "psx-insight"
-version = "2.5.2"
+version = "2.5.3"
 description = "Price-direction prediction and analysis for the Pakistan Stock Exchange, tested by walk-forward validation"
 readme = "README.md"
 license = { file = "LICENSE" }

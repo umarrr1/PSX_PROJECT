@@ -16,4 +16,4 @@ patterns    : rule-based chart-pattern detection
 monitoring  : prediction log, outcome checking and data-drift measurement
 """
 
-__version__ = "2.5.2"
+__version__ = "2.5.3"
