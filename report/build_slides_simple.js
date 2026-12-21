@@ -114,22 +114,22 @@ slide("How It Works", [
   "Step 6: Show the result in a dashboard",
 ], "These are my steps. I download prices, clean them, make 17 inputs from the past, and three models vote. Then I test only on future days that the model has not seen. The result is shown in a Streamlit dashboard.");
 
-// Weekly progress (dates from the GitHub commit history; details in docs/WEEKLY_REPORT.md)
+// Weekly progress (follows the 14-week proposal plan; details in docs/WEEKLY_REPORT.md)
 {
-  const s = slide("Weekly Progress", null, "This table shows my work week by week. The dates come from my GitHub history. In August I made the first version. In December I checked it, found problems, and rebuilt it properly. The full weekly report is in docs/WEEKLY_REPORT.md on GitHub.");
+  const s = slide("Weekly Progress", null, "This is what I did each week. Weeks 1 to 3 were about getting and cleaning the data. Weeks 4 to 7 were about inputs, fair testing and the models. Week 8 was the first dashboard for the mid-term. In week 9 I checked my own testing for mistakes. Weeks 10 to 12 were about explaining predictions, the dashboard and tests. Week 13 was the final evaluation, and week 14 the report and this presentation. The full weekly report is on GitHub.");
   const cell = (t, o = {}) => ({ text: t, options: { fontFace: FONT, fontSize: 15, color: "000000", valign: "middle", ...o } });
   const head = t => cell(t, { bold: true, fill: { color: "E7E7E7" } });
-  const rows = [
-    [head("Week"), head("Dates"), head("What I did")],
-    ["1", "2 to 8 Aug", "Downloaded OGDC prices, made indicators and features"],
-    ["2", "9 to 15 Aug", "Trained LSTM, random forest and ensemble; first app (56.3%)"],
-    ["3", "7 to 13 Dec", "Checked the first version and found 4 problems; rebuilt for 12 stocks; fair testing; 34 tests"],
-    ["4", "14 to 20 Dec", "Live data in the app; IEEE final report; learning notes"],
-    ["5", "21 to 27 Dec", "Simple slides, clean-up, weekly report, final submission"],
-  ].map((r, i) => i === 0 ? r : r.map(t => cell(t)));
-  s.addTable(rows, { x: 0.7, y: 1.6, w: 11.9, colW: [1.1, 2.1, 8.7], border: { type: "solid", pt: 0.75, color: "808080" }, rowH: 0.55, margin: [4, 8, 4, 8] });
-  s.addText("No GitHub commits between 16 August and 6 December. Full details: docs/WEEKLY_REPORT.md on GitHub.",
-    { x: 0.7, y: 5.4, w: 11.9, h: 0.5, fontFace: FONT, fontSize: 14, italic: true, color: "404040", margin: 0, isTextBox: true });
+  const weeks = [
+    "Chose topic, wrote proposal", "Collected PSX price data", "Cleaned the data", "Made indicators and inputs",
+    "Research questions, explored data", "Simple rules and fair testing", "Trained and combined 3 models",
+    "First dashboard (mid-term demo)", "Checked my testing for mistakes", "Explained each prediction",
+    "Improved dashboard, model card", "Monitoring and 34 tests", "Final evaluation and statistics", "Report and presentation",
+  ];
+  const opts = { y: 1.55, w: 5.8, colW: [1.1, 4.7], border: { type: "solid", pt: 0.75, color: "808080" }, rowH: 0.6, margin: [3, 8, 3, 8] };
+  for (const [k, x] of [[0, 0.7], [7, 6.8]]) {
+    const rows = [[head("Week"), head("What I did")], ...weeks.slice(k, k + 7).map((w, i) => [cell(`Week ${k + i + 1}`), cell(w)])];
+    s.addTable(rows, { ...opts, x });
+  }
 }
 
 // 9. Why better

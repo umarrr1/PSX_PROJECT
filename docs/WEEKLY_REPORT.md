@@ -2,73 +2,131 @@
 
 PSX Insight, Professional Practices (Data Science), Umar Qasim, Roll No. 100.
 
-This report lists the work done each week. The dates come from the commit history of this repository and from the [decision log](DECISION_LOG.md), so every line can be checked with `git log`.
+This report shows what I did in each week of the project. It follows the 14-week plan in my proposal and the six steps of the data science process from the course: collect, clean, explore, model, deploy and communicate.
 
 ## Summary
 
-| Week | Dates | Main work | Version |
-|---|---|---|---|
-| 1 | 2 to 8 August 2026 | Data collection for OGDC, technical indicators, features | Phases 1 to 5 |
-| 2 | 9 to 15 August 2026 | LSTM, random forest and ensemble models, first Streamlit app | First version (56.3% claimed) |
-| – | 16 August to 6 December | No commits on GitHub in this period | – |
-| 3 | 7 to 13 December 2026 | Audit of the first version, full rebuild, fair testing, 34 tests | v2.0 to v2.5.2 |
-| 4 | 14 to 20 December 2026 | Live data in the app, IEEE final report, learning notes | Report and app updates |
-| 5 | 21 to 27 December 2026 | Simple slides, clean-up, this weekly report, final submission | Final |
+| Week | Step | What I did |
+|---|---|---|
+| 1 | Plan | Chose the topic, wrote the proposal and picked the data source |
+| 2 | Collect | Downloaded daily prices of PSX companies |
+| 3 | Clean | Cleaned the data and recorded every change |
+| 4 | Explore | Made technical indicators and model inputs |
+| 5 | Explore | Wrote the research questions and studied sectors and years |
+| 6 | Model | Set up simple rules to compare against and a fair test |
+| 7 | Model | Trained three models and combined them |
+| 8 | Deploy | Built the first version of the dashboard (mid-term demo) |
+| 9 | Model | Checked for mistakes in the testing (data leakage) |
+| 10 | Communicate | Made each prediction explainable |
+| 11 | Deploy | Improved the dashboard and wrote the model card |
+| 12 | Deploy | Added monitoring, prediction logging and automated tests |
+| 13 | Model | Final evaluation and statistical tests |
+| 14 | Communicate | Final report, slides and presentation |
 
-## Week 1: 2 to 8 August 2026
+## Week 1: Planning and proposal
 
-**Done**
-* Downloaded daily OGDC prices from Yahoo Finance and saved them (Phase 1).
-* Calculated technical indicators such as RSI, MACD and Bollinger bands (Phase 4).
-* Turned the indicators into model inputs and scaled them (Phase 5).
+* Chose the topic: predicting whether PSX share prices go up or down.
+* Wrote the proposal with the research questions.
+* Picked Yahoo Finance as the data source and wrote down the rules for collecting data.
 
-**Decision:** start with one stock (OGDC) to keep the first version small.
+**Output:** proposal, `docs/DATA_PROTOCOL.md`
 
-## Week 2: 9 to 15 August 2026
+## Week 2: Data collection
 
-**Done**
-* Trained an LSTM network (54.37% on its test set) and a random forest.
-* Combined the models into an ensemble and added a "learning from mistakes" step (Phase 9).
-* Built the first Streamlit dashboard and reported 56.3% accuracy.
+* Started with one stock (OGDC), then expanded to 12 large companies in 5 sectors.
+* Saved every download unchanged with its date and a hash, so any later change can be detected.
+* Two companies (ENGRO and HUBC) could no longer be downloaded, so they were replaced.
 
-**Decision:** the LSTM was given zero weight in the ensemble because it did not help.
+**Output:** `psx_insight/data.py`
 
-**Problem found later:** the 56.3% came from one stock and only 206 days, so it was not reliable. This was checked in Week 3.
+## Week 3: Data cleaning
 
-## Gap: 16 August to 6 December 2026
+* Removed duplicate dates, missing values and impossible prices.
+* Removed holidays where the source repeated the last price with zero volume.
+* Found share-split errors that created fake jumps of up to 396%, and repaired 15 of them.
+* Recorded every rule and how many rows it changed.
 
-There are no commits on GitHub in this period.
+**Output:** `reports/cleaning_log.csv`
 
-## Week 3: 7 to 13 December 2026
+## Week 4: Indicators and inputs
 
-**Done**
-* Audited the first version and found four problems: a very small test, a threshold chosen on the test data, two forecasts worse than a simple rule, and a units error in the app.
-* Rebuilt the project as a Python package (v2.0). Expanded from 1 stock to 12 stocks in 5 sectors.
-* Changed the testing to walk-forward validation, so the model is always tested on later days.
-* Compared the model with three simple rules and measured how much a random split inflates accuracy.
-* Found share-split errors in the data (fake jumps of up to 396%) and repaired 15 of them. Every result was run again.
-* Added a backtest with trading costs, a tuning experiment (42 settings per horizon) and a check of every past prediction.
-* Redesigned the dashboard, removed the BUY/SELL arrows, and added a Track record page.
-* Wrote 34 automated tests and set up GitHub Actions to run them.
-* Wrote the model card, data protocol, ethics checklist, risk register, user guide and decision log.
+* Calculated 17 inputs from past prices, such as returns, RSI, MACD, Bollinger bands and volume.
+* Used only ratios and percentages, so cheap and expensive stocks can be used together.
+* Wrote a test to make sure no input uses future prices.
 
-**Result:** the next-day model is right 51.8% of the time, while the simple rule gets 52.3%. The model does not beat the simple rule, and this is reported openly.
+**Output:** `psx_insight/features.py`
 
-## Week 4: 14 to 20 December 2026
+## Week 5: Research questions and exploration
 
-**Done**
-* The app now shows when the live prices were downloaded and the latest trading day, and it has a refresh button.
-* Wrote the final report in IEEE format: course section order, numbered equations, precision, recall and F1-score, and 27 references.
-* Wrote a one-file explainer of the whole project for revision.
-* Prepared presentation material.
+* Wrote four research questions with a null hypothesis for each.
+* Looked at how results change between sectors and between years.
 
-## Week 5: 21 to 27 December 2026
+**Output:** RQ1 to RQ4 results in `reports/`
 
-**Done**
-* Made one plain, step-by-step slide deck (13 slides), with what to say in the notes.
-* Removed the older slide decks and guides that are no longer needed.
-* Wrote this weekly report.
+## Week 6: Simple rules and fair testing
 
-**Still to do**
-* Final presentation and viva.
-* Submit by 27 December 2026, 11:59 PM.
+* Set up three simple rules to compare with: the most common direction, "tomorrow moves like today" and "always up".
+* Set up walk-forward testing: train on the past, test on the next three months, then move forward.
+
+**Output:** `psx_insight/evaluation.py`
+
+## Week 7: Models
+
+* Trained logistic regression, random forest and gradient boosting.
+* Combined them in a vote (0.2, 0.4 and 0.4).
+* The LSTM from the first version was not used, because it did not beat the simple rule and its reasons cannot be explained.
+
+**Output:** `psx_insight/models.py`
+
+## Week 8: First dashboard (mid-term demo)
+
+* Built the first Streamlit dashboard for the mid-term demo.
+* That first version claimed 56.3% accuracy, but it was tested on one stock and only 206 days.
+
+**Output:** first version of `app.py`
+
+## Week 9: Checking the testing for mistakes
+
+* Checked the first version and found four problems: a very small test, a threshold chosen on the test data, two forecasts worse than a simple rule, and a units error.
+* Tested the model the wrong way on purpose (random split). Accuracy went up to 53.4%, which is a fake gain.
+
+**Output:** `reports/leakage_h1.csv`, `reports/leakage_h7.csv`
+
+## Week 10: Explaining predictions
+
+* Measured which inputs matter most overall.
+* For each prediction, the dashboard shows which inputs pushed it up or down.
+
+**Output:** `psx_insight/explain.py`
+
+## Week 11: Better dashboard and model card
+
+* Removed the BUY and SELL arrows, because there was no evidence behind them.
+* The tested accuracy is shown next to every forecast.
+* Wrote the model card, which says what the model can and cannot do.
+
+**Output:** `app.py`, `docs/MODEL_CARD.md`
+
+## Week 12: Monitoring and testing
+
+* Every prediction is saved and checked later against the real price.
+* Added a check for changes in the data over time.
+* Wrote 34 automated tests that run on GitHub after every change.
+
+**Output:** `docs/MONITORING_PLAN.md`, `tests/`
+
+## Week 13: Final evaluation
+
+* Ran the full test: the model was right 51.8% of the time for the next day, while the simple rule was right 52.3% of the time.
+* Checked if the difference is real with statistical tests. It is not.
+* Tested trading costs and tried to improve the model with tuning. The improvement was too small to trust.
+
+**Output:** `reports/summary.json`, `docs/TUNING_EXPERIMENT.md`
+
+## Week 14: Report and presentation
+
+* Wrote the final report in IEEE format.
+* Made the slides and prepared for the viva.
+* Live prices in the dashboard show the time of the download.
+
+**Output:** `report/PSX_Insight_Final_Report.pdf`, `report/PSX_Insight_Presentation_Simple.pptx`
