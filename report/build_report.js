@@ -80,9 +80,9 @@ const title = [
   new Paragraph({ alignment: AlignmentType.CENTER,
     children: [new TextRun({ text: "Roll No. 100, Professional Practices (Data Science)", font: FONT, size: 20, italics: true })] }),
   new Paragraph({ alignment: AlignmentType.CENTER,
-    children: [new TextRun({ text: "Institute of Management Sciences (IMS), Peshawar, Pakistan", font: FONT, size: 20, italics: true })] }),
+    children: [new TextRun({ text: "Department of Data Science, Institute of Management Sciences (IMS), Peshawar, Pakistan", font: FONT, size: 20, italics: true })] }),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 240 },
-    children: [new TextRun({ text: "Course instructor: Dr. Arbab Waseem Abbas. December 15, 2026", font: FONT, size: 20 })] }),
+    children: [new TextRun({ text: "Course instructor: Dr. Arbab Waseem Abbas. December 2026", font: FONT, size: 20 })] }),
 ];
 
 // ------------------------------------------------------------------ body
@@ -354,8 +354,8 @@ order.map(k => REFS[k - 1]).forEach((r, i) => B.push(new Paragraph({
 })));
 
 // ------------------------------------------------------------------ document
-const page = { size: { width: 12240, height: 15840 },
-               margin: { top: 1080, bottom: 1440, left: 900, right: 900 } };
+const page = { size: { width: 11906, height: 16838 }, // A4, IEEE A4 conference margins
+               margin: { top: 1077, bottom: 2438, left: 812, right: 812 } };
 const footer = new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER,
   children: [new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 16 })] })] });
 const doc = new Document({
@@ -370,10 +370,10 @@ const doc = new Document({
     ] },
   sections: [
     { properties: { page }, footers: { default: footer }, children: title },
-    { properties: { page, type: SectionType.CONTINUOUS, column: { count: 2, space: 360 } },
+    { properties: { page, type: SectionType.CONTINUOUS, column: { count: 2, space: 239 } },
       footers: { default: footer }, children: B },
     // an empty continuous section makes Word balance the columns on the last page
-    { properties: { page, type: SectionType.CONTINUOUS, column: { count: 2, space: 360 } }, footers: { default: footer }, children: [] },
+    { properties: { page, type: SectionType.CONTINUOUS, column: { count: 2, space: 239 } }, footers: { default: footer }, children: [] },
   ],
 });
 const out = path.join(L.ROOT, "report", "PSX_Insight_Final_Report.docx");
