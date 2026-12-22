@@ -1,11 +1,11 @@
-# PSX Insight
+# PSX Insight: Explainable Price Direction Prediction for the Pakistan Stock Exchange
 
 [![tests](https://github.com/umarrr1/PSX_PROJECT/actions/workflows/tests.yml/badge.svg)](https://github.com/umarrr1/PSX_PROJECT/actions/workflows/tests.yml)
 ![Python 3.11](https://img.shields.io/badge/python-3.11-blue)
 ![Licence: MIT](https://img.shields.io/badge/licence-MIT-green)
 
 Semester project for Professional Practices (Data Science), IMS Peshawar, December 2026.
-Umar Qasim (Roll No. 100). Instructor: Sir Arbab Waseem Abbas.
+Umar Qasim (Roll No. 100). Instructor: Dr. Arbab Waseem Abbas.
 
 PSX Insight predicts whether a Pakistan Stock Exchange share will close higher after
 1 trading day and after 7 trading days, for 12 KSE-100 stocks. Each prediction in the
@@ -20,6 +20,19 @@ move" also gets.
 > This is a student project, not financial advice. Please don't trade with it.
 
 ![Stock analysis page: forecast cards with tested accuracy, confidence record and the simple rule](docs/screenshots/stock_analysis.png)
+
+## Where to find everything
+
+| Looking for | Location |
+| --- | --- |
+| Final report (IEEE format) | [`report/submission/PSX_Insight_Final_Report.pdf`](report/submission/PSX_Insight_Final_Report.pdf) |
+| Presentation | [`report/submission/PSX_Insight_Presentation.pptx`](report/submission/PSX_Insight_Presentation.pptx) |
+| Code: dashboard | [`app.py`](app.py), [`dashboard_pages.py`](dashboard_pages.py), [`ui.py`](ui.py) |
+| Code: data, models, testing | [`psx_insight/`](psx_insight/) |
+| Code: experiments, and automated tests | [`scripts/`](scripts/), [`tests/`](tests/) |
+| Results behind the report | [`reports/`](reports/) |
+| Weekly progress | [`docs/WEEKLY_REPORT.md`](docs/WEEKLY_REPORT.md) |
+| All project documents | [`docs/`](docs/README.md) |
 
 ## Quick start
 

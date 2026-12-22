@@ -41,13 +41,13 @@ for (let i = 0; i < lines.length; i++) {
 return out;
 }
 function write(files, title, name) {
-const cover = files.length > 1 ? [["Project Documentation", 56, "0B3D2E", 3600], ["PSX Insight", 36, "0B6E4F", 120], ["Requirements, design, test report and user guide", 24, "333333", 120],
-  ["Umar Qasim, Roll No. 100", 24, "333333", 900], ["Professional Practices (Data Science), Sir Arbab Waseem Abbas", 22, "333333", 80], ["Institute of Management Sciences, Peshawar. December 2026", 22, "333333", 80]]
+const cover = files.length > 1 ? [["Project Documentation", 56, "0B3D2E", 3600], [L.TITLE, 36, "0B6E4F", 120], ["Requirements, design, test report and user guide", 24, "333333", 120],
+  ["Umar Qasim, Roll No. 100", 24, "333333", 900], ["Professional Practices (Data Science), Dr. Arbab Waseem Abbas", 22, "333333", 80], ["Department of Data Science, Institute of Management Sciences (IMS), Peshawar. December 2026", 22, "333333", 80]]
   .map(([t, size, color, before]) => new Paragraph({ spacing: { before }, children: [new TextRun({ text: t, size, color, bold: size > 30, font: F })] })) : [];
 const out = cover.concat(files.flatMap((f, i) => [...(i || cover.length ? [new Paragraph({ pageBreakBefore: true, children: [] })] : []), ...parse(f)]));
 const doc = new Document({ creator: "Umar Qasim", title, styles: { default: { document: { run: { font: F, size: 22 } } } },
   numbering: { config: [{ reference: "n", levels: [{ level: 0, format: LevelFormat.DECIMAL, text: "%1.", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 400, hanging: 400 } } } }] }] },
-  sections: [{ properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1200, bottom: 1200, left: 1440, right: 1440 } } }, children: out }] });
+  sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1200, bottom: 1200, left: 1273, right: 1273 } } }, children: out }] });
 const f = path.join(L.ROOT, "report", name);
 Packer.toBuffer(doc).then(b => { fs.writeFileSync(f, b); console.log("Wrote", f); });
 }

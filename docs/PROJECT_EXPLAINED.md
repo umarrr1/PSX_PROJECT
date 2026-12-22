@@ -2,6 +2,8 @@
 
 This is one file to learn your project from start to end: what it does, how every part works, why the result came out the way it did, what was tried to improve it, and how it can be better in future. Read it top to bottom once, then use the questions at the end to test yourself.
 
+**Project title:** PSX Insight: Explainable Price Direction Prediction for the Pakistan Stock Exchange
+
 Final version: **2.5.3** (saved on GitHub with the label `v2.5.3`). Main result: the **next-day forecast**.
 
 ## 1. The project in one minute
@@ -194,7 +196,7 @@ The model itself has gone as far as past prices allow. Real improvement needs **
 
 | When | What |
 |---|---|
-| Before the deadline (27 December 2026) | Add the department name to the report, practise the slides and demo, record the video if asked, submit |
+| Before the deadline (27 December 2026) | Print the report, practise the slides and demo, record the video if asked, submit |
 | In the presentation and viva | Explain the result honestly, show the live app, answer with the reasons in section 9 |
 | After the course: first month | Add the USD/PKR rate and the State Bank policy rate, then test them the same fair way |
 | After that: about 3 months | Check how the live predictions did against real prices; try predicting risk (volatility) |

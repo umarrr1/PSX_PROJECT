@@ -1,4 +1,6 @@
-# Viva guide: PSX Insight
+# Viva guide
+
+**Project title:** PSX Insight: Explainable Price Direction Prediction for the Pakistan Stock Exchange
 
 Read section 1 until you can say it without looking. Say answers in your own words; a memorised paragraph is easy to spot. If you do not know something, say "I did not test that", which is a professional answer.
 

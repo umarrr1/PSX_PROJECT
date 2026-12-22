@@ -9,6 +9,8 @@ const {
 } = require("docx");
 
 const ROOT = path.resolve(__dirname, "..", "..");
+// The one project title, used on every document
+const TITLE = "PSX Insight: Explainable Price Direction Prediction for the Pakistan Stock Exchange";
 const REP = path.join(ROOT, "reports");
 const ART = path.join(ROOT, "artifacts");
 
@@ -149,5 +151,5 @@ function figure(file, caption, widthIn = 3.4) {
 const figNext = () => figN + 1;
 const tabNext = () => ROMAN[tableN];
 
-module.exports = { style, ROOT, REP, ART, csv, meta, pct, pp, fmtP, pEq, FONT, runs, para, h1, h1plain, h2,
+module.exports = { style, TITLE, ROOT, REP, ART, csv, meta, pct, pp, fmtP, pEq, FONT, runs, para, h1, h1plain, h2,
                    tableCaption, table, figure, figNext, tabNext, AlignmentType };

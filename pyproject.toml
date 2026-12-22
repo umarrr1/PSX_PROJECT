@@ -1,7 +1,7 @@
 [project]
 name = "psx-insight"
 version = "2.5.3"
-description = "Price-direction prediction and analysis for the Pakistan Stock Exchange, tested by walk-forward validation"
+description = "PSX Insight: Explainable Price Direction Prediction for the Pakistan Stock Exchange"
 readme = "README.md"
 license = { file = "LICENSE" }
 authors = [{ name = "Umar Qasim" }]

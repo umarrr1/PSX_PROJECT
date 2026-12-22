@@ -74,7 +74,7 @@ const FIG = path.join(L.REP, "figures", "report");
 // ------------------------------------------------------------------ title block
 const title = [
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 160 },
-    children: [new TextRun({ text: "PSX Insight: Predicting and Explaining Price Direction on the Pakistan Stock Exchange, with Walk-Forward Testing", font: FONT, size: 48 })] }),
+    children: [new TextRun({ text: L.TITLE, font: FONT, size: 48 })] }),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 0 },
     children: [new TextRun({ text: "Umar Qasim", font: FONT, size: 22 })] }),
   new Paragraph({ alignment: AlignmentType.CENTER,
@@ -360,7 +360,7 @@ const footer = new Footer({ children: [new Paragraph({ alignment: AlignmentType.
   children: [new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 16 })] })] });
 const doc = new Document({
   creator: "Umar Qasim",
-  title: "PSX Insight: Final Report",
+  title: L.TITLE,
   styles: { default: { document: { run: { font: FONT, size: 20 } } },
     paragraphStyles: [
       { id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true,

@@ -14,7 +14,7 @@ const leak = (h, m) => Number(L.csv(`leakage_h${h}.csv`).find(r => r.setup.start
 const FONT = "Calibri";
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE"; // 13.33 x 7.5 in
-pres.title = "PSX Insight";
+pres.title = L.TITLE;
 pres.author = "Umar Qasim";
 
 let n = 0;
@@ -37,15 +37,15 @@ function slide(title, points, notes, opt = {}) {
 // 1. Title
 {
   const s = pres.addSlide(); n += 1;
-  s.addText("PSX Insight", { x: 0.7, y: 1.6, w: 11.9, h: 1.1, fontFace: FONT, fontSize: 48, bold: true, color: "000000", align: "center", margin: 0, isTextBox: true });
-  s.addText("Predicting the direction of share prices on the Pakistan Stock Exchange", { x: 0.7, y: 2.7, w: 11.9, h: 0.7, fontFace: FONT, fontSize: 24, color: "000000", align: "center", margin: 0, isTextBox: true });
+  s.addText(L.TITLE, { x: 0.9, y: 1.5, w: 11.5, h: 1.8, fontFace: FONT, fontSize: 40, bold: true, color: "000000", align: "center", margin: 0, isTextBox: true });
   s.addText([
     { text: "Umar Qasim (Roll No. 100)", options: { breakLine: true } },
-    { text: "Professional Practices", options: { breakLine: true } },
+    { text: "Professional Practices (Data Science)", options: { breakLine: true } },
     { text: "Instructor: Dr. Arbab Waseem Abbas", options: { breakLine: true } },
-    { text: "IMS Peshawar, December 2026" },
-  ], { x: 0.7, y: 4.1, w: 11.9, h: 2, fontFace: FONT, fontSize: 20, color: "000000", align: "center", margin: 0, paraSpaceAfter: 6, isTextBox: true });
-  s.addNotes("Assalam o Alaikum. My name is Umar Qasim, roll number 100. My project is PSX Insight. It tries to predict if a share price on the Pakistan Stock Exchange will go up or down.");
+    { text: "Department of Data Science, IMS Peshawar" , options: { breakLine: true } },
+    { text: "December 2026" },
+  ], { x: 0.7, y: 4.1, w: 11.9, h: 2.4, fontFace: FONT, fontSize: 20, color: "000000", align: "center", margin: 0, paraSpaceAfter: 6, isTextBox: true });
+  s.addNotes("Assalam o Alaikum. My name is Umar Qasim, roll number 100. My project is PSX Insight: Explainable Price Direction Prediction for the Pakistan Stock Exchange. It tries to predict if a share price on the Pakistan Stock Exchange will go up or down.");
 }
 
 // 2. Contents

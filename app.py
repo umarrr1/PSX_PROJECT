@@ -31,7 +31,7 @@ from plotly.subplots import make_subplots
 
 import dashboard_pages as pages
 import ui
-from psx_insight import config, data, explain, monitoring
+from psx_insight import PROJECT_TITLE, config, data, explain, monitoring
 from psx_insight.features import add_indicators
 from psx_insight.patterns import detect_patterns, get_pattern_summary
 from ui import AMBER, BLUE, GREEN, GREY, RED, VIOLET
@@ -39,7 +39,7 @@ from ui import AMBER, BLUE, GREEN, GREY, RED, VIOLET
 FIG_DIR = config.REPORT_DIR / "figures"
 
 # ================================================================ page setup
-st.set_page_config(page_title="PSX Insight", page_icon="📈", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title=PROJECT_TITLE, page_icon="📈", layout="wide", initial_sidebar_state="expanded")
 ui.inject_css()
 
 
@@ -893,7 +893,7 @@ def tab_about(arts: dict) -> None:
     with c1:
         st.markdown(f"""
 **Author.** Umar Qasim (Roll No. 100), individual semester project for Professional Practices
-(Data Science), Institute of Management Sciences, Peshawar. Instructor: Sir Arbab Waseem Abbas.
+(Data Science), Institute of Management Sciences, Peshawar. Instructor: Dr. Arbab Waseem Abbas.
 
 **Purpose.** An educational study of how well PSX price direction can be predicted when the
 evaluation is done correctly. **Not investment advice**; do not use it to trade.
@@ -943,7 +943,7 @@ def page_home(arts: dict) -> None:
     rows = sum(a["meta"]["walk_forward"]["test_rows"] for a in arts.values())
     ui.hero(
         "Professional Practices · Data Science semester project",
-        "Can machine learning predict the Pakistan Stock Exchange?",
+        PROJECT_TITLE,
         "Forecasts for 12 PSX companies, tested on 2010 to 2026 data. Each one comes with how accurate "
         "the model was in testing, how a simple rule did, and why the model leans that way.",
         [

@@ -1,5 +1,4 @@
-"""PSX Insight: explainable price-direction analysis and prediction
-system for the Pakistan Stock Exchange (PSX).
+"""PSX Insight: Explainable Price Direction Prediction for the Pakistan Stock Exchange.
 
 Educational project for the Professional Practices (Data Science) course.
 Nothing in this package is investment advice.
@@ -16,4 +15,5 @@ patterns    : rule-based chart-pattern detection
 monitoring  : prediction log, outcome checking and data-drift measurement
 """
 
+PROJECT_TITLE = "PSX Insight: Explainable Price Direction Prediction for the Pakistan Stock Exchange"
 __version__ = "2.5.3"

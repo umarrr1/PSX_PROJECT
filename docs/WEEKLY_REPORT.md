@@ -1,5 +1,7 @@
 # Weekly progress report
 
+**Project title:** PSX Insight: Explainable Price Direction Prediction for the Pakistan Stock Exchange
+
 PSX Insight, Professional Practices (Data Science), Umar Qasim, Roll No. 100.
 
 This report shows what I did in each week of the project. It follows the 14-week plan in my proposal and the six steps of the data science process from the course: collect, clean, explore, model, deploy and communicate.

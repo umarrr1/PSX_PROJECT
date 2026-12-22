@@ -235,7 +235,7 @@ def nav_label(text: str) -> None:
 def footer(version: str) -> None:
     st.markdown(
         f"<div class='footer'><span>PSX Insight · Umar Qasim (Roll No. 100) · Professional Practices "
-        f"(Data Science), IMS Peshawar · Instructor: Sir Arbab Waseem Abbas</span>"
+        f"(Data Science), IMS Peshawar · Instructor: Dr. Arbab Waseem Abbas</span>"
         f"<span>Model {esc(version)} · Educational use only, not financial advice</span></div>",
         unsafe_allow_html=True,
     )
