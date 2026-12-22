@@ -28,3 +28,6 @@ Thumbs.db
 
 # Runtime prediction audit log (created when the app is used)
 logs/
+
+# Local copy of the final files, made from report/ (easy to find and hand in)
+FINAL_FILES/

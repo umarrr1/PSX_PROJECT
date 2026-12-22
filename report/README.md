@@ -18,6 +18,7 @@ Everything written for the course is here, in four folders.
 | File | What it is |
 |---|---|
 | `PSX_Insight_Project_Explained.pdf` | The whole project in one file: how it works, why the result is about 52%, what was tried, how it can be better, viva answers |
+| `PSX_Insight_Presentation_Script.pdf` | What to say on each slide, the app demo, and the most likely questions |
 | `PSX_Insight_Viva_Guide.pdf` | Likely viva questions with answers |
 
 ## records/ (other project documents)

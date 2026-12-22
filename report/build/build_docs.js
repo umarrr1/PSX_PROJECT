@@ -51,6 +51,7 @@ const doc = new Document({ creator: "Umar Qasim", title, styles: { default: { do
 const f = path.join(L.ROOT, "report", name);
 Packer.toBuffer(doc).then(b => { fs.writeFileSync(f, b); console.log("Wrote", f); });
 }
+write(["PRESENTATION_SCRIPT.md"], "PSX Insight: presentation script", "study/PSX_Insight_Presentation_Script.docx");
 write(["VIVA_GUIDE.md"], "PSX Insight: viva guide", "study/PSX_Insight_Viva_Guide.docx");
 write(["SRS.md", "DESIGN.md", "TEST_REPORT.md", "USER_GUIDE.md"], "PSX Insight: project documentation", "records/PSX_Insight_Project_Documentation.docx");
 write(["PROJECT_EXPLAINED.md"], "PSX Insight: the whole project, explained simply", "study/PSX_Insight_Project_Explained.docx");

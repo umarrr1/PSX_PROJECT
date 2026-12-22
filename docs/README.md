@@ -8,6 +8,7 @@ All project documents, grouped by what they are for.
 |---|---|
 | [PROJECT_EXPLAINED.md](PROJECT_EXPLAINED.md) | The whole project in one file, in simple words |
 | [WEEKLY_REPORT.md](WEEKLY_REPORT.md) | What was done in each of the 14 weeks |
+| [PRESENTATION_SCRIPT.md](PRESENTATION_SCRIPT.md) | What to say on each slide |
 | [VIVA_GUIDE.md](VIVA_GUIDE.md) | Likely viva questions and answers |
 | [COURSE_MAPPING.md](COURSE_MAPPING.md) | How each course topic appears in the project |
 
